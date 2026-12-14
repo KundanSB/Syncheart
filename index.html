@@ -1,0 +1,2199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0F0B1E" />
+<title>SyncHeart — Play Couple Games Together or Long Distance</title>
+<meta name="description" content="SyncHeart is a free hub of couple games. Play on one phone or use LDR mode to play together from different places via a link. No servers, no logs." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💞</text></svg>">
+<!-- WebRTC Library for Live Link Play -->
+<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+<script>
+    // 在这里设置你的实际部署地址（例如 GitHub Pages 地址）
+    window.__APP_BASE_URL__ = ''; // leave empty if the site itself is hosted online
+</script>
+<style>
+:root{
+  --bg:#0F0B1E; --surface:#1A1432; --surface-2:#221A40;
+  --border:rgba(255,255,255,0.08); --border-strong:rgba(255,255,255,0.16);
+  --pink:#FF3E7F; --violet:#7B42F6; --mint:#00E5A8; --gold:#FFB84D;
+  --text:#F8F7FC; --muted:#A69EC4;
+  --radius:18px; --radius-sm:12px;
+  --shadow:0 18px 50px -18px rgba(0,0,0,.75);
+  --grad:linear-gradient(135deg,var(--pink),var(--violet));
+  --safe-b:env(safe-area-inset-bottom,0px);
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;font-size:15px;line-height:1.6;min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,.font-head{font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;letter-spacing:-.02em;line-height:1.2;margin:0 0 .5em}
+h1{font-size:clamp(1.55rem,6vw,2rem)}
+h2{font-size:clamp(1.2rem,4.6vw,1.45rem)}
+h3{font-size:1.05rem}
+p{margin:0 0 1em}
+a{color:var(--pink);text-decoration:none}
+button{font-family:inherit}
+.muted{color:var(--muted)}
+.small{font-size:.82rem}
+.tiny{font-size:.72rem}
+.center{text-align:center}
+.hidden{display:none !important}
+.ambient{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.ambient::before,.ambient::after{content:'';position:absolute;width:70vmax;height:70vmax;border-radius:50%;filter:blur(90px);opacity:.30}
+.ambient::before{background:radial-gradient(circle,var(--pink),transparent 62%);top:-32vmax;left:-28vmax}
+.ambient::after{background:radial-gradient(circle,var(--violet),transparent 62%);bottom:-32vmax;right:-28vmax}
+.nav{position:sticky;top:0;z-index:60;background:rgba(15,11,30,.78);backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%);border-bottom:1px solid var(--border)}
+.nav-inner{max-width:520px;margin:0 auto;height:58px;padding:0 14px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.logo{display:flex;align-items:center;gap:8px;font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:1.05rem;color:var(--text);letter-spacing:-.03em}
+.logo .beat{width:26px;height:26px;border-radius:9px;background:var(--grad);display:grid;place-items:center;font-size:14px;box-shadow:0 4px 16px -4px var(--pink);animation:beat 2.4s ease-in-out infinite}
+@keyframes beat{0%,100%{transform:scale(1)}12%{transform:scale(1.14)}24%{transform:scale(1)}36%{transform:scale(1.09)}48%{transform:scale(1)}}
+.nav-actions{display:flex;gap:8px;align-items:center}
+.icon-btn{width:38px;height:38px;border-radius:11px;border:1px solid var(--border);background:rgba(255,255,255,.04);color:var(--text);display:grid;place-items:center;font-size:16px;cursor:pointer;transition:.18s;line-height:1}
+.icon-btn:active{transform:scale(.92);background:rgba(255,255,255,.1)}
+.icon-btn.off{opacity:.45}
+.drawer-mask{position:fixed;inset:0;background:rgba(6,3,14,.7);backdrop-filter:blur(3px);z-index:80;opacity:0;pointer-events:none;transition:.25s}
+.drawer-mask.open{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;height:100%;width:min(84vw,320px);z-index:90;background:linear-gradient(180deg,#1A1432,#120D26);border-left:1px solid var(--border);padding:18px 16px calc(24px + var(--safe-b));transform:translateX(105%);transition:transform .28s cubic-bezier(.4,0,.2,1);overflow-y:auto}
+.drawer.open{transform:translateX(0)}
+.drawer h4{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:18px 0 10px}
+.drawer a{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;color:var(--text);font-size:.9rem;font-weight:600;transition:.15s}
+.drawer a:hover,.drawer a.active{background:rgba(255,62,127,.12);color:var(--pink)}
+.drawer a .em{font-size:1.05rem;width:22px;text-align:center}
+.app{max-width:520px;margin:0 auto;padding:18px 14px calc(40px + var(--safe-b));min-height:60vh}
+@media(min-width:900px){.app{max-width:760px;padding:28px 24px 60px}.nav-inner{max-width:760px}}
+.page{animation:fadeUp .35s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:15px 18px;border-radius:14px;border:none;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:.95rem;color:#fff;background:var(--grad);box-shadow:0 12px 26px -12px var(--pink);transition:transform .14s,box-shadow .14s,opacity .14s;-webkit-tap-highlight-color:transparent;letter-spacing:-.01em}
+.btn:active{transform:scale(.975);box-shadow:0 6px 16px -10px var(--pink)}
+.btn.ghost{background:rgba(255,255,255,.05);border:1px solid var(--border-strong);box-shadow:none;color:var(--text)}
+.btn.mint{background:linear-gradient(135deg,var(--mint),#00B98A);box-shadow:0 12px 26px -12px var(--mint);color:#04231B}
+.btn.gold{background:linear-gradient(135deg,var(--gold),#E8952B);box-shadow:0 12px 26px -12px var(--gold);color:#2A1900}
+.btn.sm{padding:10px 14px;font-size:.82rem;width:auto;border-radius:11px}
+.btn:disabled{opacity:.4;pointer-events:none}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap}
+.btn-row .btn{flex:1 1 140px;width:auto}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+.glass{background:rgba(26,20,50,.72);backdrop-filter:blur(14px) saturate(150%);-webkit-backdrop-filter:blur(14px) saturate(150%);border:1px solid var(--border);border-radius:var(--radius)}
+.ad-slot{display:grid;place-items:center;background:rgba(255,255,255,.022);border:1px dashed rgba(255,255,255,.10);border-radius:14px;color:rgba(166,158,196,.5);font-size:.65rem;letter-spacing:.1em;text-transform:uppercase;overflow:hidden;margin:0 0 16px}
+.ad-slot-top{min-height:60px}
+.ad-slot-mid{min-height:250px;margin:16px 0 26px}
+.hero{position:relative;border-radius:22px;padding:26px 20px;margin-bottom:18px;overflow:hidden;background:radial-gradient(120% 120% at 12% 0%,rgba(255,62,127,.32),transparent 55%),radial-gradient(110% 110% at 92% 100%,rgba(123,66,246,.34),transparent 58%),linear-gradient(160deg,#1E1540,#140F2C);border:1px solid var(--border-strong)}
+.hero h1{margin-bottom:10px}
+.hero .lead{color:#D9D3EE;font-size:.94rem;margin-bottom:16px}
+.hero-badges{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:18px}
+.pill{font-size:.68rem;font-weight:700;padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.07);border:1px solid var(--border-strong);color:#DCD6F2;letter-spacing:.01em;white-space:nowrap}
+.pill.pink{background:rgba(255,62,127,.16);border-color:rgba(255,62,127,.4);color:#FF87AC}
+.pill.mint{background:rgba(0,229,168,.14);border-color:rgba(0,229,168,.38);color:#5CF0C6}
+.pill.gold{background:rgba(255,184,77,.14);border-color:rgba(255,184,77,.38);color:#FFCE85}
+.pill.violet{background:rgba(123,66,246,.18);border-color:rgba(123,66,246,.45);color:#B79BFF}
+.daily{display:flex;gap:12px;align-items:flex-start;background:linear-gradient(135deg,rgba(255,184,77,.13),rgba(255,62,127,.10));border:1px solid rgba(255,184,77,.32);border-radius:var(--radius);padding:16px;margin-bottom:20px}
+.daily .em{font-size:1.6rem;line-height:1;filter:drop-shadow(0 4px 10px rgba(255,184,77,.4))}
+.daily h3{margin:0 0 4px;font-size:.95rem;color:var(--gold)}
+.daily p{margin:0;font-size:.86rem;color:#E7E1F7}
+.section-title{display:flex;align-items:baseline;justify-content:space-between;margin:26px 0 12px}
+.section-title h2{margin:0;font-size:1.12rem}
+.section-title span{font-size:.74rem;color:var(--muted);font-weight:600}
+.grid{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:640px){.grid{grid-template-columns:1fr 1fr}}
+.game-card{display:block;position:relative;overflow:hidden;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;color:var(--text);transition:transform .18s,border-color .18s,background .18s;box-shadow:var(--shadow)}
+.game-card:active{transform:scale(.985)}
+.game-card:hover{border-color:rgba(255,62,127,.45);background:var(--surface-2)}
+.game-card .gc-top{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.game-card .gc-icon{width:44px;height:44px;flex:0 0 44px;border-radius:13px;display:grid;place-items:center;font-size:21px;background:rgba(255,255,255,.06);border:1px solid var(--border-strong)}
+.game-card h3{margin:0;font-size:.98rem;letter-spacing:-.02em}
+.game-card .gc-sub{font-size:.75rem;color:var(--muted);margin:2px 0 0;font-weight:500}
+.game-card p.desc{font-size:.82rem;color:#BDB5D8;margin:0 0 12px}
+.gc-tags{display:flex;gap:6px;flex-wrap:wrap}
+.stage{min-height:460px;margin-bottom:4px}
+.stage-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.stage-head h2{margin:0;font-size:1.05rem}
+.progress{height:6px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-bottom:18px}
+.progress > i{display:block;height:100%;border-radius:99px;background:var(--grad);transition:width .35s cubic-bezier(.4,0,.2,1)}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:.76rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+.input{width:100%;padding:14px 15px;border-radius:13px;border:1px solid var(--border-strong);background:rgba(255,255,255,.045);color:var(--text);font-size:.95rem;font-family:inherit;outline:none;transition:.18s}
+.input:focus{border-color:var(--pink);background:rgba(255,62,127,.07);box-shadow:0 0 0 3px rgba(255,62,127,.12)}
+.input::placeholder{color:#6E6690}
+.opt{display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:14px 15px;border-radius:13px;margin-bottom:9px;background:rgba(255,255,255,.035);border:1px solid var(--border-strong);color:var(--text);font-size:.9rem;font-family:inherit;cursor:pointer;transition:.16s;-webkit-tap-highlight-color:transparent;line-height:1.4}
+.opt:hover{background:rgba(255,255,255,.07);border-color:rgba(255,62,127,.4)}
+.opt:active{transform:scale(.985)}
+.opt.selected{background:rgba(255,62,127,.16);border-color:var(--pink);box-shadow:0 0 0 1px var(--pink) inset}
+.opt .dot{width:22px;height:22px;flex:0 0 22px;border-radius:50%;border:2px solid rgba(255,255,255,.24);display:grid;place-items:center;font-size:.68rem;font-weight:800;color:var(--muted)}
+.opt.selected .dot{border-color:var(--pink);background:var(--pink);color:#fff}
+.qtext{font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:1.12rem;line-height:1.35;margin-bottom:18px;letter-spacing:-.02em}
+.score-ring{width:168px;height:168px;border-radius:50%;margin:0 auto 16px;position:relative;display:grid;place-items:center;background:conic-gradient(var(--mint) var(--p,0%),rgba(255,255,255,.07) 0);transition:background .9s cubic-bezier(.3,0,.2,1)}
+.score-ring::before{content:'';position:absolute;inset:11px;border-radius:50%;background:var(--surface)}
+.score-ring .val{position:relative;font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:2.4rem;letter-spacing:-.04em;line-height:1}
+.score-ring .lbl{position:relative;font-size:.65rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-top:2px}
+.answer-row{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding:11px 12px;border-radius:12px;margin-bottom:8px;font-size:.78rem;background:rgba(255,255,255,.035);border:1px solid var(--border)}
+.answer-row.match{background:rgba(0,229,168,.09);border-color:rgba(0,229,168,.3)}
+.answer-row.miss{background:rgba(255,62,127,.07);border-color:rgba(255,62,127,.24)}
+.answer-row .ar-q{grid-column:1/-1;color:var(--muted);font-size:.7rem;margin-bottom:4px;font-weight:600}
+.answer-row .ar-a{font-weight:600;line-height:1.3}
+.answer-row .ar-a.right{text-align:right}
+.answer-row .ar-ico{font-size:.9rem}
+.td-filters{display:flex;gap:7px;margin-bottom:16px;flex-wrap:wrap}
+.chip{padding:9px 14px;border-radius:99px;border:1px solid var(--border-strong);background:rgba(255,255,255,.04);color:var(--muted);font-size:.79rem;font-weight:700;cursor:pointer;transition:.16s;font-family:inherit}
+.chip.active{background:rgba(255,62,127,.16);border-color:var(--pink);color:#FF87AC}
+.td-stack{perspective:1200px;margin-bottom:18px}
+.td-card{position:relative;min-height:270px;border-radius:22px;padding:26px 22px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;background:linear-gradient(160deg,#2A1D52,#1A1432);border:1px solid var(--border-strong);box-shadow:0 26px 60px -24px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.06);transform-style:preserve-3d;transition:transform .45s cubic-bezier(.4,0,.2,1),opacity .3s;backface-visibility:hidden}
+.td-card.flipping{transform:rotateY(92deg) scale(.94);opacity:0}
+.td-card .td-type{font-size:.66rem;letter-spacing:.18em;text-transform:uppercase;font-weight:800;padding:5px 12px;border-radius:99px;margin-bottom:16px}
+.td-type.truth{background:rgba(123,66,246,.22);color:#B79BFF;border:1px solid rgba(123,66,246,.5)}
+.td-type.dare{background:rgba(255,184,77,.2);color:#FFCE85;border:1px solid rgba(255,184,77,.5)}
+.td-type.confession{background:rgba(255,62,127,.2);color:#FF87AC;border:1px solid rgba(255,62,127,.5)}
+.td-card .td-text{font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:1.22rem;line-height:1.42;letter-spacing:-.02em;margin:0}
+.td-card .td-player{margin-top:18px;font-size:.76rem;color:var(--muted);font-weight:700;letter-spacing:.05em}
+.td-card .td-player b{color:var(--gold)}
+.wheel-wrap{position:relative;display:grid;place-items:center;margin-bottom:18px}
+.wheel-wrap canvas{width:100%;max-width:340px;height:auto;display:block;border-radius:50%;box-shadow:0 22px 60px -22px rgba(123,66,246,.7)}
+.wheel-pointer{position:absolute;top:-6px;left:50%;transform:translateX(-50%);font-size:1.5rem;line-height:1;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6));z-index:3}
+.wheel-result{text-align:center;font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:1.15rem;padding:14px;border-radius:14px;margin-bottom:14px;min-height:54px;display:grid;place-items:center;background:rgba(0,229,168,.1);border:1px solid rgba(0,229,168,.32);color:#7BF5D2}
+.split{display:flex;flex-direction:column;height:min(78vh,620px);min-height:440px;border-radius:var(--radius);overflow:hidden;border:1px solid var(--border-strong);background:var(--surface)}
+.split-half{flex:1;position:relative;display:grid;place-items:center;padding:14px;overflow:hidden;transition:background .18s}
+.split-half.top{transform:rotate(180deg);border-bottom:1px solid var(--border-strong)}
+.split-half.p1{background:linear-gradient(160deg,rgba(255,62,127,.13),transparent 70%)}
+.split-half.p2{background:linear-gradient(160deg,rgba(123,66,246,.13),transparent 70%)}
+.split-half.flash-p1{background:rgba(255,62,127,.42)}
+.split-half.flash-p2{background:rgba(123,66,246,.42)}
+.split-half.frozen{background:rgba(255,62,127,.10);filter:grayscale(.7)}
+.split-label{position:absolute;top:10px;left:12px;font-size:.64rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.split-status{text-align:center;font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:1.35rem;letter-spacing:-.02em;line-height:1.3}
+.split-status small{display:block;font-family:'Inter',sans-serif;font-weight:500;font-size:.75rem;color:var(--muted);letter-spacing:0;margin-top:6px}
+.triv-q{font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:.98rem;line-height:1.3;text-align:center;margin-bottom:12px;letter-spacing:-.02em}
+.triv-opts{display:grid;gap:8px;width:100%;max-width:300px}
+.triv-opt{padding:13px 12px;border-radius:12px;border:1px solid var(--border-strong);background:rgba(255,255,255,.05);color:var(--text);font-family:inherit;font-weight:600;font-size:.82rem;cursor:pointer;transition:.12s;text-align:center;-webkit-tap-highlight-color:transparent}
+.triv-opt:active{transform:scale(.97)}
+.triv-score{position:absolute;top:10px;right:12px;font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:.95rem}
+.triv-timer{font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:1.1rem;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px}
+.article{margin-top:34px;padding-top:26px;border-top:1px solid var(--border)}
+.article h2{font-size:1.18rem;margin-top:26px}
+.article h3{font-size:1rem;margin-top:20px;color:#E2DCF5}
+.article p{font-size:.88rem;color:#BFB7DA;line-height:1.72}
+.article ul,.article ol{font-size:.88rem;color:#BFB7DA;padding-left:20px;line-height:1.72}
+.article li{margin-bottom:7px}
+.article strong{color:var(--text)}
+details.faq{border:1px solid var(--border);border-radius:13px;margin-bottom:9px;background:rgba(255,255,255,.025);overflow:hidden}
+details.faq summary{padding:14px 16px;cursor:pointer;font-weight:700;font-size:.87rem;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--text)}
+details.faq summary::-webkit-details-marker{display:none}
+details.faq summary::after{content:'＋';color:var(--pink);font-weight:800;font-size:1rem;transition:.2s}
+details.faq[open] summary::after{content:'−'}
+details.faq p{margin:0;padding:0 16px 15px;font-size:.84rem;color:var(--muted);line-height:1.65}
+.footer{max-width:520px;margin:0 auto;padding:26px 16px calc(32px + var(--safe-b));border-top:1px solid var(--border);text-align:center}
+@media(min-width:900px){.footer{max-width:760px}}
+.footer-links{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;margin-bottom:14px}
+.footer-links a{font-size:.78rem;color:var(--muted);font-weight:600}
+.footer-links a:hover{color:var(--pink)}
+.footer .copy{font-size:.72rem;color:#6E6690}
+.toast{position:fixed;left:50%;bottom:calc(26px + var(--safe-b));transform:translate(-50%,90px);background:rgba(26,20,50,.97);border:1px solid var(--border-strong);color:var(--text);padding:12px 20px;border-radius:99px;font-size:.83rem;font-weight:600;z-index:200;opacity:0;transition:.3s cubic-bezier(.4,0,.2,1);pointer-events:none;box-shadow:0 16px 40px -12px rgba(0,0,0,.9);white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+.toast.show{transform:translate(-50%,0);opacity:1}
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:16px}
+.stat{background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:13px;padding:12px 8px;text-align:center}
+.stat b{display:block;font-family:'Plus Jakarta Sans',sans-serif;font-size:1.18rem;letter-spacing:-.03em}
+.stat span{font-size:.65rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.link-box{display:flex;gap:8px;align-items:center;background:rgba(255,255,255,.05);border:1px solid var(--border-strong);border-radius:12px;padding:10px 12px;margin-bottom:12px}
+.link-box input{flex:1;min-width:0;background:transparent;border:none;outline:none;color:var(--muted);font-size:.72rem;font-family:ui-monospace,monospace}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.001ms !important;transition-duration:.001ms !important}}
+.chat-container{display:flex;flex-direction:column;height:60vh;min-height:400px;background:var(--surface);border:1px solid var(--border-strong);border-radius:var(--radius);overflow:hidden}
+.chat-header{padding:12px 16px;background:rgba(0,0,0,.2);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.chat-messages{flex:1;padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.chat-msg{max-width:80%;padding:10px 14px;border-radius:16px;font-size:.9rem;line-height:1.4}
+.chat-msg.left{align-self:flex-start;background:rgba(255,255,255,.08);border:1px solid var(--border);border-bottom-left-radius:4px}
+.chat-msg.right{align-self:flex-end;background:rgba(255,62,127,.15);border:1px solid rgba(255,62,127,.3);border-bottom-right-radius:4px}
+.chat-input-row{display:flex;gap:8px;padding:12px;border-top:1px solid var(--border);background:rgba(0,0,0,.1)}
+.chat-input-row input{flex:1;padding:12px;border-radius:99px;border:1px solid var(--border-strong);background:rgba(255,255,255,.05);color:var(--text);outline:none}
+.chat-input-row button{padding:0 18px;border-radius:99px;background:var(--grad);color:#fff;font-weight:800;border:none;cursor:pointer}
+.mem-grid{display:grid;grid-template-columns:repeat(4, 1fr);gap:10px;margin-bottom:20px}
+.mem-card{aspect-ratio:1;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid var(--border-strong);display:grid;place-items:center;font-size:2rem;cursor:pointer;transition:transform .3s, background .3s}
+.mem-card.flipped{background:var(--surface-2);border-color:var(--mint)}
+.mem-card.matched{background:rgba(0,229,168,.15);border-color:var(--mint);opacity:.5;pointer-events:none}
+.mem-card span{opacity:0;transition:opacity .3s}
+.mem-card.flipped span{opacity:1}
+.heart-row{display:flex;justify-content:center;gap:10px;margin:20px 0;font-size:2rem}
+.heart{filter:grayscale(1);opacity:.3;transition:.3s}
+.heart.active{filter:grayscale(0);opacity:1;transform:scale(1.1)}
+.ttt-grid{display:grid;grid-template-columns:repeat(3, 1fr);gap:10px;width:100%;max-width:300px;margin:0 auto 20px}
+.ttt-cell{aspect-ratio:1;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:12px;display:grid;place-items:center;font-size:3rem;font-weight:800;cursor:pointer;transition:.2s;font-family:'Plus Jakarta Sans',sans-serif}
+.ttt-cell:hover{background:rgba(255,255,255,.1)}
+.ttt-cell.x{color:var(--pink)}
+.ttt-cell.o{color:var(--violet)}
+.ttt-cell.win{background:rgba(0,229,168,.15);border-color:var(--mint)}
+.mode-selector{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}
+.mode-btn{padding:20px 10px;border-radius:14px;border:1px solid var(--border-strong);background:rgba(255,255,255,.03);color:var(--text);cursor:pointer;text-align:center;transition:.2s}
+.mode-btn:hover{background:rgba(255,255,255,.08)}
+.mode-btn.active{border-color:var(--pink);background:rgba(255,62,127,.1)}
+.mode-btn .em{font-size:2rem;margin-bottom:8px;display:block}
+.mode-btn .title{font-weight:800;font-family:'Plus Jakarta Sans';font-size:.9rem;margin-bottom:4px}
+.mode-btn .desc{font-size:.7rem;color:var(--muted);line-height:1.3}
+</style>
+</head>
+<body>
+<div class="ambient"></div>
+
+<header class="nav">
+  <div class="nav-inner">
+    <a href="#/" class="logo" data-nav><span class="beat">💞</span> SyncHeart</a>
+    <div class="nav-actions">
+      <button class="icon-btn" id="soundBtn" aria-label="Toggle sound" title="Toggle sound">🔊</button>
+      <button class="icon-btn" id="menuBtn" aria-label="Open menu" title="All games">☰</button>
+    </div>
+  </div>
+</header>
+
+<div class="drawer-mask" id="drawerMask"></div>
+<aside class="drawer" id="drawer" aria-label="All games menu">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+    <span style="font-family:'Plus Jakarta Sans';font-weight:800;font-size:1rem">All Games</span>
+    <button class="icon-btn" id="closeDrawer" aria-label="Close menu">✕</button>
+  </div>
+  <h4>Play Live (Long Distance)</h4>
+  <a href="#/tictactoe" data-nav><span class="em">❌</span> Tic Tac Toe (Live)</a>
+  <a href="#/live-chat" data-nav><span class="em">💬</span> Live Secret Chat</a>
+  <a href="#/trivia-battle" data-nav><span class="em">🏆</span> Trivia (Async Link)</a>
+  <h4>Pass & Play (Same Phone)</h4>
+  <a href="#/" data-nav><span class="em">🏠</span> Home</a>
+  <a href="#/know-me" data-nav><span class="em">🧠</span> Know Me Quiz (Async)</a>
+  <a href="#/sync-test" data-nav><span class="em">👆</span> Two-Finger Sync</a>
+  <a href="#/truth-dare" data-nav><span class="em">🎴</span> Truth, Dare, Confession</a>
+  <a href="#/date-wheel" data-nav><span class="em">🎡</span> Decision Wheel</a>
+  <a href="#/this-or-that" data-nav><span class="em">⚡</span> This or That (Async)</a>
+  <a href="#/love-decoder" data-nav><span class="em">💗</span> Love Language</a>
+  <a href="#/never-have-i-ever" data-nav><span class="em">🙊</span> Never Have I Ever</a>
+  <a href="#/would-you-rather" data-nav><span class="em">🤔</span> Would You Rather</a>
+  <a href="#/memory-match" data-nav><span class="em">🃏</span> Memory Match</a>
+</aside>
+
+<main class="app" id="app"></main>
+
+<footer class="footer">
+  <div class="footer-links">
+    <a href="#/" data-nav>Home</a>
+    <a href="#/tictactoe" data-nav>Live Tic-Tac-Toe</a>
+    <a href="#/live-chat" data-nav>Live Chat</a>
+    <a href="#/trivia-battle" data-nav>Trivia</a>
+  </div>
+  <div class="copy">© <span id="year"></span> SyncHeart · 14 Games, Free Forever 💞</div>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================================
+   SyncHeart — 14 Games, Live P2P & Ephemeral Chat (FIXED CONNECTION)
+   ============================================================================ */
+
+window.addEventListener('error', function(e) {
+  const app = document.getElementById('app');
+  if (app && !app.innerHTML.trim()) {
+    app.innerHTML = `<div class="card" style="margin-top:20px"><h2 style="color:#FF3E7F">Error Loading App</h2><p class="muted">${e.message}</p></div>`;
+  }
+});
+
+function safeGetItem(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+function safeSetItem(key, val) { try { localStorage.setItem(key, val); } catch (e) {} }
+
+const $  = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const rnd = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const shuffle = arr => {
+  const b = arr.slice();
+  for (let i = b.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [b[i], b[j]] = [b[j], b[i]];
+  }
+  return b;
+};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const app = $('#app');
+
+let toastTimer = null;
+function toast(msg) {
+  const t = $('#toast'); if (!t) return;
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+const Sound = (() => {
+  let ctx = null;
+  let muted = safeGetItem('sh_mute') === '1';
+  function ac() {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC();
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+  function tone(freq, dur, type = 'sine', vol = 0.14, slideTo = null) {
+    if (muted) return;
+    const c = ac(); if (!c) return;
+    try {
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, c.currentTime);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, c.currentTime + dur);
+      g.gain.setValueAtTime(0.0001, c.currentTime);
+      g.gain.linearRampToValueAtTime(vol, c.currentTime + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + dur);
+      o.connect(g); g.connect(c.destination);
+      o.start(); o.stop(c.currentTime + dur + 0.03);
+    } catch (e) {}
+  }
+  return {
+    pop:   () => tone(520, 0.12, 'sine', 0.17, 900),
+    click: () => tone(320, 0.06, 'square', 0.07),
+    tick:  () => tone(1400, 0.025, 'square', 0.045),
+    chime: () => { tone(660,0.16,'sine',0.13); setTimeout(()=>tone(880,0.2,'sine',0.13),100); setTimeout(()=>tone(1180,0.28,'sine',0.11),210); },
+    win:   () => [523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,0.3,'sine',0.12), i*105)),
+    buzz:  () => tone(130, 0.22, 'sawtooth', 0.10),
+    fanfare: () => { [392,523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,0.34,'triangle',0.1), i*90)); },
+    isMuted: () => muted,
+    toggle() { muted = !muted; safeSetItem('sh_mute', muted ? '1' : '0'); if (!muted) this.pop(); return muted; },
+    unlock: () => { try { ac(); } catch (e) {} }
+  };
+})();
+function haptic(pattern = 14) { try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) {} }
+
+function b64e(str) { return btoa(unescape(encodeURIComponent(str))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+function b64d(str) { let s = str.replace(/-/g,'+').replace(/_/g,'/'); while (s.length % 4) s += '='; return decodeURIComponent(escape(atob(s))); }
+
+// ✅ 修正后的 shareLink 函数
+function shareLink(path, data) {
+  const online = /^https?:$/.test(location.protocol) && !/^(localhost|127\.)/.test(location.hostname) && window.self === window.top;
+  if (!online && !window.__APP_BASE_URL__) setTimeout(() => toast('Put the site online first. Your partner cannot open this link.'), 100);
+  const base = window.__APP_BASE_URL__ || location.href.split('#')[0];
+  const query = data ? '?d=' + encodeURIComponent(b64e(data)) : '';
+  return base + '#/' + path + query;
+}
+
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
+  document.body.appendChild(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+  document.body.removeChild(ta); return ok;
+}
+function copyText(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    return navigator.clipboard.writeText(text).then(() => true).catch(() => fallbackCopy(text));
+  }
+  return Promise.resolve(fallbackCopy(text));
+}
+function whatsappShare(text, url) {
+  window.open('https://wa.me/?text=' + encodeURIComponent(text + '\n' + url), '_blank', 'noopener');
+}
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 6) {
+  const words = String(text).split(' ');
+  let line = ''; const lines = [];
+  for (let n = 0; n < words.length; n++) {
+    const test = line + words[n] + ' ';
+    if (ctx.measureText(test).width > maxWidth && n > 0) { lines.push(line.trim()); line = words[n] + ' '; }
+    else { line = test; }
+  }
+  lines.push(line.trim());
+  let out = lines;
+  if (out.length > maxLines) { out = out.slice(0, maxLines); out[maxLines-1] = out[maxLines-1].replace(/\s+\S*$/, '') + '…'; }
+  out.forEach((l, i) => ctx.fillText(l, x, y + i * lineHeight));
+  return out.length;
+}
+function buildShareCard(opts) {
+  const W = 1080, H = 1920;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  const bg = x.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, '#1E0F33'); bg.addColorStop(0.45, '#0F0B1E'); bg.addColorStop(1, '#2A0F3D');
+  x.fillStyle = bg; x.fillRect(0, 0, W, H);
+  let g1 = x.createRadialGradient(180, 220, 0, 180, 220, 620);
+  g1.addColorStop(0, 'rgba(255,62,127,0.40)'); g1.addColorStop(1, 'rgba(255,62,127,0)');
+  x.fillStyle = g1; x.fillRect(0, 0, W, H);
+  let g2 = x.createRadialGradient(920, 1660, 0, 920, 1660, 660);
+  g2.addColorStop(0, 'rgba(123,66,246,0.42)'); g2.addColorStop(1, 'rgba(123,66,246,0)');
+  x.fillStyle = g2; x.fillRect(0, 0, W, H);
+  x.textAlign = 'center';
+  x.fillStyle = '#A69EC4';
+  x.font = '700 34px "Plus Jakarta Sans", sans-serif';
+  x.fillText('💞  S Y N C H E A R T', W / 2, 170);
+  x.font = '150px sans-serif';
+  x.fillText(opts.emoji || '💞', W / 2, 400);
+  x.fillStyle = '#F8F7FC';
+  x.font = '800 62px "Plus Jakarta Sans", sans-serif';
+  const titleLines = wrapText(x, opts.title, W / 2, 530, 880, 74, 3);
+  const cardY = 560 + titleLines * 74;
+  const cardH = 420;
+  const grd = x.createLinearGradient(120, cardY, 960, cardY + cardH);
+  grd.addColorStop(0, 'rgba(255,62,127,0.20)'); grd.addColorStop(1, 'rgba(123,66,246,0.20)');
+  x.fillStyle = grd;
+  roundRect(x, 100, cardY, W - 200, cardH, 48); x.fill();
+  x.strokeStyle = 'rgba(255,255,255,0.16)'; x.lineWidth = 3; x.stroke();
+  x.fillStyle = opts.scoreColor || '#00E5A8';
+  x.font = '800 190px "Plus Jakarta Sans", sans-serif';
+  x.fillText(opts.score, W / 2, cardY + 235);
+  x.fillStyle = '#F8F7FC';
+  x.font = '700 40px "Plus Jakarta Sans", sans-serif';
+  x.fillText(opts.scoreLabel || '', W / 2, cardY + 300);
+  if (opts.subtitle) {
+    x.fillStyle = '#A69EC4';
+    x.font = '500 32px "Inter", sans-serif';
+    wrapText(x, opts.subtitle, W / 2, cardY + 360, 760, 42, 2);
+  }
+  x.fillStyle = 'rgba(248,247,252,0.55)';
+  x.font = '600 30px "Inter", sans-serif';
+  x.fillText('Play free → SyncHeart', W / 2, H - 150);
+  x.fillStyle = 'rgba(255,255,255,0.10)';
+  roundRect(x, 340, H - 110, 400, 6, 3); x.fill();
+  return c;
+}
+function downloadCard(canvas, filename) {
+  try {
+    const url = canvas.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = url; a.download = filename || 'syncheart-result.png';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    toast('Result card saved 📸'); Sound.chime(); haptic(24);
+  } catch (e) { toast('Could not save image on this browser'); }
+}
+function downloadShareCard(opts) { downloadCard(buildShareCard(opts), 'syncheart-' + (opts.filename || 'result') + '.png'); }
+
+/* ============================================================================
+   LIVE P2P MANAGER (ROBUST WEBRTC)
+   ============================================================================ */
+// PeerJS's built-in STUN/TURN servers are used by default.
+// If some networks still fail, add your own TURN server here:
+// const PEER_OPTIONS = { debug: 1, config: { iceServers: [
+//   { urls: 'stun:stun.l.google.com:19302' },
+//   { urls: 'turn:YOUR_HOST:3478', username: 'USER', credential: 'PASSWORD' } ] } };
+const PEER_OPTIONS = { debug: 1 };
+
+function connectError(err) {
+  const t = err && err.type;
+  if (t === 'peer-unavailable') return 'This room is closed. Ask your partner to keep the game open and send a new link.';
+  if (t === 'no-library') return 'The connection library did not load. Check your internet and reload.';
+  return 'Could not reach your partner. Keep both screens open and try again, or try another network.';
+}
+
+class LiveManager {
+  constructor() {
+    this.peer = null;
+    this.conn = null;
+    this.role = null;
+    this.roomId = null;
+    this.onData = null;
+    this.onConnect = null;
+    this.onDisconnect = null;
+    this.onError = null;
+  }
+
+  init(onOpen, onConnect, onData, onDisconnect, onError) {
+    this.disconnect();
+    this.onData = onData; this.onConnect = onConnect; this.onDisconnect = onDisconnect; this.onError = onError;
+    if (!window.Peer) { if (this.onError) this.onError({ type: 'no-library' }); return; }
+    this.peer = new Peer(PEER_OPTIONS);
+    this.keepAlive(this.peer);
+    this.peer.on('open', (id) => { if (this.roomId) return; this.roomId = id; this.role = 'host'; onOpen(id); });
+    this.peer.on('connection', (conn) => { if (this.conn) { conn.close(); return; } this.conn = conn; this.setupConn(); });
+    this.peer.on('error', (err) => { console.error('Peer Host Error:', err); if ((this.roomId || this.conn) && ['network','socket-error','socket-closed','server-error'].includes(err.type)) return; if (this.onError) this.onError(err); });
+  }
+
+  join(roomId, onConnect, onData, onDisconnect, onError) {
+    this.disconnect();
+    this.onData = onData; this.onConnect = onConnect; this.onDisconnect = onDisconnect; this.onError = onError;
+    if (!window.Peer) { if (this.onError) this.onError({ type: 'no-library' }); return; }
+    this.peer = new Peer(PEER_OPTIONS);
+    this.keepAlive(this.peer);
+    this.peer.on('open', () => { if (this.conn) return; this.role = 'guest'; this.conn = this.peer.connect(roomId); if (!this.conn) { if (this.onError) this.onError({ type: 'failed-to-connect' }); return; } this.setupConn(); });
+    this.peer.on('error', (err) => { console.error('Peer Guest Error:', err); if ((this.roomId || this.conn) && ['network','socket-error','socket-closed','server-error'].includes(err.type)) return; if (this.onError) this.onError(err); });
+  }
+
+  keepAlive(peer) {
+    peer.on('disconnected', () => setTimeout(() => { if (!peer.destroyed && peer.disconnected) peer.reconnect(); }, 1500));
+  }
+
+  setupConn() {
+    this.conn.on('open', () => { if (this.onConnect) this.onConnect(); });
+    this.conn.on('data', (data) => { if (this.onData) this.onData(data); });
+    this.conn.on('close', () => { if (this.onDisconnect) this.onDisconnect(); });
+    setTimeout(() => { if (this.conn && !this.conn.open && this.onError) { this.onError({ type: 'timeout' }); } }, 10000);
+  }
+
+  send(data) { if (this.conn && this.conn.open) this.conn.send(data); }
+  disconnect() {
+    if (this.conn) this.conn.close();
+    if (this.peer) this.peer.destroy();
+    this.conn = null; this.peer = null; this.role = null; this.roomId = null;
+  }
+}
+const live = new LiveManager();
+
+/* ============================================================================
+   DATA BANKS (保持不变)
+   ============================================================================ */
+const KNOW_ME = [
+  ["What's my weirdest comfort food?", ["2AM instant noodles", "Cereal with hot milk", "Bread, butter & sugar", "Cold pizza"]],
+  ["What's my biggest irrational fear?", ["Butterflies", "Escalators", "Clowns", "Deep water"]],
+  ["What song would I sing at karaoke?", ["A cheesy 90s ballad", "A rap verse I barely know", "A Disney anthem", "Anything by Ed Sheeran"]],
+  ["What's the first thing I do after waking up?", ["Check my phone", "Drink water", "Go back to sleep", "Shower immediately"]],
+  ["What's my most-used emoji?", ["😂", "❤️", "🙄", "🔥"]],
+  ["What's my ideal Sunday?", ["Lazy bed day", "Brunch + a long walk", "Adventure trip", "Gaming marathon"]],
+  ["Which chore do I secretly avoid?", ["Dishes", "Laundry", "Vacuuming", "Cleaning the bathroom"]],
+  ["What's my most honest toxic trait?", ["I'm always late", "I overthink everything", "I never reply to texts", "I'm too stubborn"]],
+  ["What's my favourite way to be comforted?", ["A long hug", "Just listen to me vent", "Distract me with food", "Give me space"]],
+  ["What's my dream vacation?", ["Beach + cocktails", "Mountains + hiking", "City + shopping", "Road trip with no plan"]],
+  ["What's my worst habit on a date?", ["Checking my phone", "Talking too much", "Being too quiet", "Eating too fast"]],
+  ["Which would I spend $100 on right now?", ["Clothes", "Food", "Games / Tech", "Saving it"]],
+  ["What's my favourite time of day?", ["Early morning", "Afternoon", "Sunset", "Late night"]],
+  ["What's my coffee order?", ["Iced latte", "Black coffee", "Something sweet & fancy", "I don't drink coffee"]],
+  ["What would I do with a free day alone?", ["Sleep all day", "Binge a series", "Meet friends", "Go shopping"]],
+  ["What's my love language?", ["Words of affirmation", "Quality time", "Physical touch", "Acts of service"]],
+  ["What makes me laugh the hardest?", ["Dad jokes", "Dark humour", "Meme videos", "You being silly"]],
+  ["What's my biggest pet peeve?", ["Loud chewing", "Being interrupted", "Messy spaces", "Slow walkers"]],
+  ["What's my favourite movie genre?", ["Romance", "Comedy", "Thriller", "Anime / Animation"]],
+  ["How do I handle anger?", ["Silent treatment", "I vent immediately", "I cry", "I go for a walk"]],
+  ["What's my go-to cinema snack?", ["Popcorn", "Nachos", "Candy", "Nothing, I'm good"]],
+  ["What can't I sleep without?", ["My phone", "A blanket / hug", "White noise", "A fan on"]],
+  ["What's my dream pet?", ["Dog", "Cat", "Something exotic", "No pets, thanks"]],
+  ["Which superpower would I pick?", ["Teleportation", "Mind reading", "Time travel", "Invisibility"]],
+  ["What's my favourite season?", ["Spring", "Summer", "Autumn", "Winter"]],
+  ["How do I feel about public affection?", ["Love it, always", "Small doses", "Only in private", "Depends on the day"]],
+  ["What food texture do I hate most?", ["Soggy fries", "Warm water", "Mushy textures", "Fruit in savoury food"]],
+  ["What's my hidden talent?", ["Singing", "Cooking", "Remembering useless facts", "Making people laugh"]],
+  ["What did I want to be as a kid?", ["Astronaut", "Doctor", "Pop star", "YouTuber"]],
+  ["What drains my phone battery fastest?", ["Social media", "Games", "YouTube / TikTok", "Chatting with you"]],
+  ["What's my biggest ick?", ["Bad hygiene", "Rude to waiters", "Overly loud people", "Constant phone use"]],
+  ["What's my favourite thing about us?", ["Our conversations", "Our adventures", "Our comfort zone", "Our chemistry"]],
+  ["What's my most-used app?", ["Instagram", "WhatsApp", "YouTube", "Spotify"]],
+  ["What's my ideal date night?", ["Fancy dinner", "Movie at home", "Long drive", "Trying something new"]],
+  ["What's my sleeping position?", ["Left side", "Right side", "On my back", "On my stomach"]],
+  ["Which gift would melt my heart?", ["A handwritten letter", "A surprise trip", "Something I mentioned once", "A big fancy gift"]],
+  ["What's my biggest goal right now?", ["Career growth", "Travel more", "Get fit", "Save money"]],
+  ["What's my reaction to a scary movie?", ["Hide behind a pillow", "Laugh it off", "Scream loudly", "Analyse the plot"]],
+  ["What's my favourite kind of weather?", ["Sunny & warm", "Rainy & cosy", "Cool breeze", "Snow"]],
+  ["What do I brag about most?", ["My partner", "My cooking", "My taste in music", "My achievements"]]
+];
+
+const THIS_OR_THAT = [
+  ["Beach", "Mountains"], ["Early bird", "Night owl"], ["Stay in & cook", "Fancy dinner out"],
+  ["Cats", "Dogs"], ["Texting", "Calling"], ["Road trip", "Flight"], ["Netflix at home", "Cinema"],
+  ["Coffee", "Tea"], ["Sweet", "Savoury"], ["Big party", "Cozy night in"], ["Winter", "Summer"],
+  ["Books", "Podcasts"], ["Plan everything", "Go with the flow"], ["City life", "Countryside"],
+  ["Hot shower", "Cold shower"], ["Introvert", "Extrovert"], ["Pizza", "Burgers"], ["Sunrise", "Sunset"],
+  ["Spotify", "YouTube"], ["Hugs", "Kisses"], ["Instagram", "TikTok"], ["Window seat", "Aisle seat"],
+  ["Breakfast in bed", "Dinner date"], ["Rollercoaster", "Ferris wheel"], ["Truth", "Dare"],
+  ["Long deep talks", "Comfortable silence"], ["Giving gifts", "Receiving gifts"], ["Ice cream", "Chocolate"],
+  ["Bowling", "Arcade"], ["Sing in the car", "Dance in the kitchen"], ["Beach vacation", "City break"],
+  ["Same outfit daily", "Full outfit planning"], ["Spontaneous trip", "Planned trip"], ["Fruit dessert", "Chocolate dessert"],
+  ["Morning cuddles", "Midnight snacks"], ["Public proposal", "Private proposal"], ["Big family", "Small family"],
+  ["Android", "iPhone"], ["Horror movies", "Rom-coms"], ["Save money", "Spend on experiences"]
+];
+
+const LOVE_QUESTIONS = [
+  ["After a terrible day, what helps you most?", [["Hearing \u201cI'm so proud of you\u201d", "W"], ["Someone just sitting with me, no advice", "Q"], ["A long, quiet hug", "P"], ["Someone handling my chores for me", "S"]]],
+  ["Your ideal surprise from me would be\u2026", [["A handwritten note about why you love me", "W"], ["A whole day planned just for us", "Q"], ["A spontaneous back rub", "P"], ["Something small you bought because it reminded you of me", "G"]]],
+  ["When we argue, what hurts the most?", [["Harsh words said in the moment", "W"], ["You not making time to talk it through", "Q"], ["No physical comfort afterwards", "P"], ["Feeling like you didn't help fix the problem", "S"]]],
+  ["Which compliment lands deepest?", [["\u201cYou're the most thoughtful person I know.\u201d", "W"], ["\u201cI always want to spend my time with you.\u201d", "Q"], ["\u201cI love being close to you.\u201d", "P"], ["\u201cYou make my life so much easier.\u201d", "S"]]],
+  ["Your favourite way to start the day together?", [["A sweet good-morning text", "W"], ["Breakfast together, phones down", "Q"], ["Morning cuddles before getting up", "P"], ["You making my coffee just how I like it", "S"]]],
+  ["What gift would mean the most to you?", [["A letter about our future", "W"], ["Tickets to something we'll do together", "Q"], ["A massage or spa day", "P"], ["Something I've been needing for months", "G"]]],
+  ["On a long journey, you'd rather\u2026", [["Talk for hours about everything", "W"], ["Share headphones in comfortable silence", "Q"], ["Hold hands the whole way", "P"], ["I drive so you can sleep", "S"]]],
+  ["How do you show love without saying it?", [["I tell them what I admire about them", "W"], ["I give them my full, undivided attention", "Q"], ["I reach for their hand constantly", "P"], ["I do the task they hate the most", "S"]]],
+  ["Best part of reuniting after a long day?", [["\u201cI missed you\u201d the second I see you", "W"], ["Sitting down to actually talk about the day", "Q"], ["Running straight into your arms", "P"], ["You already made dinner", "S"]]],
+  ["Which would you rather receive randomly?", [["A heartfelt voice note", "W"], ["A surprise date night", "Q"], ["A hug from behind", "P"], ["A small gift, just because", "G"]]],
+  ["How do you know you're truly loved?", [["They say it out loud, often", "W"], ["They make time for me, always", "Q"], ["They stay physically close", "P"], ["They show up when it's inconvenient", "S"]]],
+  ["Perfect way to end the night?", [["A long talk in the dark", "W"], ["Watching something together", "Q"], ["Falling asleep tangled up", "P"], ["Everything cleaned and ready for tomorrow", "S"]]]
+];
+
+const LOVE_LANGS = {
+  W: { name: 'Words of Affirmation', emoji: '💬', color: '#FF3E7F', desc: 'You feel loved when someone tells you \u2014 out loud and specifically \u2014 what they value about you.', tips: ['Send a random compliment text today', 'Say "thank you" for small things, out loud', 'Never let a week pass without naming one thing you admire'] },
+  Q: { name: 'Quality Time', emoji: '⏳', color: '#7B42F6', desc: 'You feel loved when someone gives you their full, undivided attention \u2014 no phones, no half-listening.', tips: ['Schedule a 30-minute phone-free block daily', 'Ask one deeper question at dinner', 'Plan one "just us" outing each month'] },
+  P: { name: 'Physical Touch', emoji: '🤗', color: '#00E5A8', desc: 'You feel loved through closeness \u2014 hugs, hand-holding, a hand on the shoulder, sitting near each other.', tips: ['Hug for at least 20 seconds every day', 'Hold hands while walking', 'Reach for them during quiet moments, not just romantic ones'] },
+  S: { name: 'Acts of Service', emoji: '🛠️', color: '#FFB84D', desc: 'You feel loved when someone lightens your load \u2014 noticing what needs doing and doing it without being asked.', tips: ['Pick one chore they dread and take it over', 'Offer help before being asked', 'Notice the invisible work and name it'] },
+  G: { name: 'Receiving Gifts', emoji: '🎁', color: '#4D7CFF', desc: 'You feel loved through thoughtful tokens \u2014 not expensive things, but evidence that someone was thinking about you.', tips: ['Keep a running note of things they mention wanting', 'Small and frequent beats big and rare', 'The thought matters more than the price tag'] }
+};
+
+const TRIVIA = [
+  ["How many hearts does an octopus have?", "3", "1", 0], ["Which is the only mammal that can't jump?", "Elephant", "Sloth", 0],
+  ["What's the most common eye colour worldwide?", "Brown", "Blue", 0], ["Studies say a hug should last at least how long to boost oxytocin?", "20 seconds", "3 seconds", 0],
+  ["Honey never spoils. True or false?", "True", "False", 0], ["Which planet has the most moons?", "Saturn", "Jupiter", 0],
+  ["Botanically, bananas are berries. True or false?", "True", "False", 0], ["What's the fastest land animal?", "Cheetah", "Lion", 0],
+  ["How many bones does an adult human have?", "206", "300", 0], ["The 'butterfly effect' is about\u2026", "Small changes causing big effects", "Butterflies migrating", 0],
+  ["Which country is pizza most associated with?", "Italy", "Greece", 0], ["A famous study found eye contact makes strangers feel connected after\u2026", "4 minutes", "30 seconds", 0],
+  ["What's the largest organ in the human body?", "Skin", "Liver", 0], ["Which bird is famous for mating for life?", "Albatross", "Tiger", 0],
+  ["Roughly how many taste buds does a person have?", "10,000", "1,000", 0], ["The Golden Gate Bridge is painted\u2026", "Orange-red", "Gold", 0],
+  ["Most spoken language by native speakers?", "Mandarin", "English", 0], ["Do opposites attract long-term?", "No \u2014 similarity predicts longevity", "Yes, always", 0],
+  ["Average time to form a habit, per research?", "66 days", "21 days", 0], ["Smallest country in the world?", "Vatican City", "Monaco", 0],
+  ["Which sense is most strongly linked to memory?", "Smell", "Sight", 0], ["How many times a day does the average person laugh?", "17", "50", 0],
+  ["Are diamonds actually rare?", "No \u2014 they're relatively common", "Yes, extremely rare", 0], ["Hottest planet in our solar system?", "Venus", "Mercury", 0],
+  ["Which is scientifically contagious?", "Yawning", "Sneezing", 0], ["How many hearts does an earthworm have?", "5", "1", 0],
+  ["About what percentage of communication is nonverbal?", "~70%", "~10%", 0], ["Which fruit floats in water?", "Apple", "Mango", 0],
+  ["Longest breath-hold ever recorded (approx.)?", "24 minutes", "5 minutes", 0], ["Do couples who argue well tend to last longer?", "Yes \u2014 healthy conflict helps", "No \u2014 arguing is always bad", 0],
+  ["How many times does your heart beat per day?", "~100,000", "~10,000", 0], ["Which came first evolutionarily?", "The egg", "The chicken", 0],
+  ["Which metal is liquid at room temperature?", "Mercury", "Aluminium", 0], ["How many colours can the human eye distinguish?", "~10 million", "~1,000", 0],
+  ["Do plants respond to touch?", "Yes, they do", "No, they don't", 0], ["Average global daily screen time?", "~6.5 hours", "~2 hours", 0],
+  ["Which is heavier: a litre of water or a litre of ice?", "Water", "Ice", 0], ["The 'halo effect' means\u2026", "Judging attractive people as more trustworthy", "Seeing glowing halos", 0],
+  ["What's the most common birthday in the world?", "September 9", "January 1", 0], ["How many strings does a standard guitar have?", "6", "4", 0]
+];
+
+const TD_DECK = {
+  sweet: [
+    "T|What was the exact moment you knew you liked me?", "D|Give me a 10-second hug and don't let go first.", "C|A habit of mine that you picked up because of me.",
+    "T|What's your favourite memory of our first month together?", "D|Compliment me three times without repeating a word.", "T|What do you think is my most attractive quality?",
+    "C|Something you've never told me that made you fall for me.", "D|Recreate our very first photo together, right now.", "T|If our relationship was a song, which one would it be?",
+    "D|Write me a two-line poem on the spot.", "T|What's the smallest thing I do that makes you happy?", "C|A time you felt really proud of me.",
+    "D|Hold my hand and tell me one thing you're grateful for.", "T|What's your favourite thing about how we say goodnight?", "D|Say 'I love you' three completely different ways.",
+    "T|What do you think our future home looks like?", "C|The moment you realised this was serious.", "D|Give me a 30-second shoulder massage.",
+    "T|What's something you want us to do together in the next year?", "D|Tell me your favourite thing about my laugh.", "T|When do you feel closest to me?",
+    "C|Something small I do that you've never mentioned but love.", "D|Slow dance with me for one song \u2014 no music needed.", "T|What's a tradition you want us to start?",
+    "D|Describe me in exactly five words.", "T|What's your favourite photo of us and why?", "C|A time you missed me more than you admitted.",
+    "D|Send me a text right now that you'd want me to read in a year.", "T|What's the most romantic thing I've ever done?", "D|Kiss my forehead and say something sweet.",
+    "T|What do you daydream about us doing?", "C|The first thing you noticed about me.", "D|Plan our dream date in 60 seconds. Go.",
+    "T|Which of our inside jokes is your favourite?", "D|Give me a piggyback ride across the room.", "T|What makes you feel safest with me?",
+    "C|A fear about us you've never said out loud.", "D|Write my name on your hand and keep it there tonight.", "T|What's one promise you want to make me right now?",
+    "D|Tell me three reasons you're glad you chose me.", "T|What's the best gift you've ever given me, in your opinion?", "C|A song that reminds you of me every single time.",
+    "D|Do your best impression of me.", "T|What's something you want more of from me?", "D|Give me your hoodie for the rest of the night.",
+    "T|When did you last think about me and smile?", "C|Something you want to thank me for.", "D|Look into my eyes for 30 seconds in complete silence.",
+    "T|What's your favourite thing we do on lazy days?", "D|Tell me one thing you'd never change about us."
+  ],
+  funny: [
+    "D|Show me the last photo in your camera roll. No deleting.", "T|What's the weirdest thing you've ever googled?", "D|Do your best dance move, right now, full commitment.",
+    "T|What's your most useless talent?", "D|Do an impression of a celebrity for 20 seconds.", "T|What's the dumbest argument we've ever had?",
+    "D|Speak in an accent for the next three rounds.", "T|What's your most irrational ick?", "D|Sing the chorus of the last song you listened to.",
+    "T|What's the worst haircut you've ever had?", "D|Let me draw something on your hand with a pen.", "T|What's the strangest food combo you genuinely enjoy?",
+    "D|Try to make me laugh in 15 seconds without touching me.", "T|What's the most money you've ever spent on something stupid?", "D|Do 10 jumping jacks while complimenting me.",
+    "T|What's your most-used excuse to get out of plans?", "D|Act out your morning routine in fast-forward.", "T|What's the longest you've gone without showering?",
+    "D|Try to lick your own elbow. Yes, really. Try.", "T|What's the weirdest dream you actually remember?", "D|Do your best catwalk across the room.",
+    "T|Which app do you waste the most time on?", "D|Call me by a ridiculous pet name for the rest of the game.", "T|What's the pettiest reason you've ever been annoyed at me?",
+    "D|Balance a shoe on your head for one full round.", "T|What's the worst gift you've ever received?", "D|Do 5 push-ups (or 5 squats) right now.",
+    "T|What's your most embarrassing childhood story?", "D|Speak only in questions for the next two minutes.", "T|What was the last thing you cried about?",
+    "D|Show me your most-used emoji and defend it in a speech.", "T|What's the weirdest thing you do when you're alone?", "D|Do a dramatic reading of the last text you sent me.",
+    "T|What's a trend you followed and now deeply regret?", "D|Try to juggle three random objects from this room.", "T|What's the longest you've stayed up doing nothing useful?",
+    "D|Make up a rap about me in 20 seconds.", "T|What's your most embarrassing autocorrect fail?", "D|Let me choose your profile picture for a day.",
+    "T|What's the worst cooking disaster you've caused?", "D|Do your best evil villain laugh.", "T|What's the most childish thing you still do?",
+    "D|Talk in a robot voice until your next turn.", "T|What's the biggest lie you told as a kid?", "D|Pretend to accept an award for 'Worst Singer' \u2014 give a speech.",
+    "T|What's the weirdest thing you've ever eaten?", "D|High-five me 10 times in a row without breaking eye contact.", "T|What's the strangest thing you've ever slept through?",
+    "D|Recreate the worst photo you've ever taken of me.", "T|What's something everyone else loves that you secretly hate?"
+  ],
+  deep: [
+    "T|What's a fear about our future you haven't said out loud?", "C|The last time you felt truly jealous.", "T|What do you need from me that you rarely ask for?",
+    "C|A moment you felt distant from me and never said it.", "T|What's the biggest lesson your past relationships taught you?", "C|Something you want to try with me but haven't asked for.",
+    "T|What's your biggest insecurity about us?", "C|A time you were proud of me and didn't say it.", "T|What do you think we need to work on?",
+    "C|The moment you realised you were all in.", "T|How do you want to be supported when you're struggling?", "C|Something you've been holding back from telling me.",
+    "T|What does commitment actually mean to you?", "C|The most attractive thing I do without knowing it.", "T|What's one thing you'd never compromise on?",
+    "C|A secret hope about our future.", "T|When do you feel most wanted by me?", "C|A boundary you wish I respected more.",
+    "T|What's the hardest thing about loving you?", "C|Something you're scared I'd judge you for.", "T|What's a version of yourself you're working toward?",
+    "C|The first thought you had when you saw me.", "T|What do you think is our biggest strength?", "C|A time you almost gave up on us.",
+    "T|What does 'home' mean to you now?", "C|Something you want more of in our intimacy.", "T|What do you wish I asked you more often?",
+    "C|A moment you felt completely seen by me.", "T|What's your biggest fear about getting older together?", "C|Something you've forgiven me for that I don't know about.",
+    "T|How do you know when we're falling out of sync?", "C|The most romantic thing you've imagined us doing.", "T|What's one thing you'd change about how we communicate?",
+    "C|A time you felt proud of yourself because of us.", "T|What does loyalty look like to you?", "C|Something you've wanted to say but swallowed.",
+    "T|What's the most vulnerable you've ever felt with me?", "C|A dream you've never shared with anyone.", "T|What do you need more of in your life right now?",
+    "C|The last time you felt butterflies with me.", "T|What do you think we're both avoiding talking about?", "C|A fear you have about yourself.",
+    "T|What's the best decision you've made about us?", "C|Something you need more of in your own space.", "T|What do you want our life to look like in 10 years?",
+    "C|A part of your past you're still making peace with.", "T|What do you admire about how I handle hard things?", "C|The moment you last felt deeply loved by me.",
+    "T|What's one thing you want to promise me going forward?", "C|What's something you want to confess right now, no filter?"
+  ]
+};
+
+const WHEEL_PRESETS = {
+  dinner: { label: "Tonight's Dinner", items: ["Pizza","Sushi","Burgers","Pasta","Tacos","Korean BBQ","Salad bowls","Curry night"] },
+  weekend: { label: "Weekend Activity", items: ["Hiking","Movie marathon","Beach day","Museum","Road trip","Board games","Brunch crawl","Bowling"] },
+  movie: { label: "Movie Genre", items: ["Rom-com","Horror","Action","Animation","Thriller","Comedy","Sci-fi","Documentary"] },
+  who: { label: "Who Chooses / Pays", items: ["You","Me","Split it","Rock paper scissors","Whoever lost last time","Coin flip"] }
+};
+
+const DAILY_CHALLENGES = [
+  "Tell each other one thing you appreciated today \u2014 be specific, not generic.",
+  "Give a 20-second hug. No talking, no letting go first.",
+  "Ask: \u201cWhat's something you've been thinking about but haven't told me?\u201d",
+  "Share one photo from your camera roll that reminds you of them.",
+  "Name three things you're looking forward to doing together.",
+  "Take turns finishing this sentence: \u201cI feel closest to you when\u2026\u201d",
+  "Send each other a song that describes your mood right now.",
+  "Plan one small surprise for the other this week.",
+  "Say one thing you've never said out loud about how you feel.",
+  "Do a 60-second silly dance together. No judgement."
+];
+
+const NHIE_PROMPTS = [
+  "Never have I ever... lied to get out of a date.", "Never have I ever... cried during a movie.", "Never have I ever... stalked an ex on social media.",
+  "Never have I ever... pretended to like a gift.", "Never have I ever... fallen asleep during a kiss.", "Never have I ever... sent a text to the wrong person.",
+  "Never have I ever... eaten food that fell on the floor.", "Never have I ever... sung in the shower.", "Never have I ever... broken something and blamed someone else.",
+  "Never have I ever... had a crush on a friend's partner.", "Never have I ever... danced in front of a mirror.", "Never have I ever... forgotten an anniversary.",
+  "Never have I ever... snooped through someone's phone.", "Never have I ever... faked a laugh.", "Never have I ever... fallen in love at first sight.",
+  "Never have I ever... peed in a pool.", "Never have I ever... had a dream about a friend's partner.", "Never have I ever... ghosted someone.",
+  "Never have I ever... used a cheesy pickup line.", "Never have I ever... pretended to be busy.", "Never have I ever... gone skinny dipping.",
+  "Never have I ever... kissed in the rain.", "Never have I ever... had a crush on a teacher.", "Never have I ever... skipped school or work.",
+  "Never have I ever... lied about my age.", "Never have I ever... taken a selfie in the bathroom.", "Never have I ever... cried over a spilled drink.",
+  "Never have I ever... walked into a glass door.", "Never have I ever... said 'I love you' first.", "Never have I ever... had a secret admirer."
+];
+
+const WYR_PROMPTS = [
+  ["Have unlimited money but no friends", "Have a great group of friends but be poor"], ["Read minds", "See the future"],
+  ["Never use social media again", "Never watch another movie"], ["Only eat sweet food", "Only eat spicy food"],
+  ["Have a pet dragon", "Have a pet unicorn"], ["Always be 10 minutes late", "Always be 20 minutes early"],
+  ["Live in a treehouse", "Live in an underground bunker"], ["Be able to fly", "Be able to teleport"],
+  ["Have a lifetime supply of pizza", "Have a lifetime supply of sushi"], ["Never sleep again", "Never eat again"],
+  ["Have a very small nose", "Have very large ears"], ["Talk in rhymes for a year", "Sing everything you say for a year"],
+  ["Be locked in a room with 100 spiders", "Be locked in a room with 10 snakes"], ["Have no internet for a month", "Have no phone for a month"],
+  ["Always have a runny nose", "Always have hiccups"], ["Live without music", "Live without movies"],
+  ["Have the ability to speak every language", "Have the ability to play every instrument"], ["Be an amazing chef", "Be an amazing singer"],
+  ["Have a personal chef", "Have a personal trainer"], ["Always know the truth", "Always be happy"],
+  ["Have a time machine", "Have a teleportation device"], ["Live in the city", "Live in the countryside"],
+  ["Have 10 dogs", "Have 10 cats"], ["Always be hot", "Always be cold"]
+];
+
+/* ============================================================================
+   ROUTING & VIEW HELPERS
+   ============================================================================ */
+function parseHash() {
+  const raw = (location.hash || '#/').replace(/^#/, '');
+  const qi = raw.indexOf('?');
+  const path = qi === -1 ? raw : raw.slice(0, qi);
+  const qs = qi === -1 ? '' : raw.slice(qi + 1);
+  return { path: path || '/', params: new URLSearchParams(qs) };
+}
+const ROUTES = {};
+function render() {
+  live.disconnect();
+  const { path, params } = parseHash();
+  const view = ROUTES[path] || notFoundView;
+  let out;
+  try { out = view(params); }
+  catch (e) { console.error('view error:', e); out = { html: '<div class="card"><h2>Something went wrong</h2><p class="muted">Please reload.</p></div>' }; }
+  if (typeof out === 'string') out = { html: out };
+  app.innerHTML = out.html || '';
+  window.scrollTo({ top: 0, behavior: 'auto' });
+  if (typeof out.mount === 'function') {
+    try { out.mount(); } catch (e) { console.error('mount error:', e); }
+  }
+  highlightNav(path);
+  closeDrawer();
+}
+function highlightNav(path) {
+  $$('.drawer a').forEach(a => {
+    const href = a.getAttribute('href').replace(/^#/, '');
+    a.classList.toggle('active', href === path);
+  });
+}
+function navigate(hash) { if (location.hash === hash) render(); else location.hash = hash; }
+
+function pageShell(title, subtitle, gameHtml, articleHtml) {
+  return {
+    html: `
+    <section class="page">
+      <div style="margin-bottom:16px">
+        <h1 style="margin-bottom:6px">${title}</h1>
+        <p class="muted small" style="margin:0">${subtitle}</p>
+      </div>
+      <div class="ad-slot ad-slot-top" aria-hidden="true"><span>Ad · Top Banner</span></div>
+      <div class="stage" id="stage">${gameHtml}</div>
+      <div class="ad-slot ad-slot-mid" aria-hidden="true"><span>Ad · Below Game</span></div>
+      ${articleHtml}
+    </section>`
+  };
+}
+function faqBlock(items) {
+  return items.map(([q, a]) => `<details class="faq"><summary>${q}</summary><p>${a}</p></details>`).join('');
+}
+function notFoundView() {
+  return {
+    html: `<section class="page"><div class="card center">
+      <h1>404</h1>
+      <p class="muted">That page doesn't exist \u2014 but the games do.</p>
+      <a class="btn" href="#/" data-nav>Back to all games</a>
+    </div></section>`
+  };
+}
+
+/* ============================================================================
+   HOME VIEW
+   ============================================================================ */
+function homeView() {
+  const games = [
+    { href: '#/tictactoe', icon: '❌', title: 'Tic Tac Toe', sub: 'Same Phone OR Live Link', desc: 'Play together on one phone, or host a live P2P room and play from anywhere.', tags: [['Live LDR','mint'],['Same Phone','pink']] },
+    { href: '#/live-chat', icon: '💬', title: 'Live Secret Chat', sub: 'Live P2P Only', desc: 'A true WebRTC chat room. Data passes directly between phones. No servers, no logs.', tags: [['Live LDR','mint'],['Zero Trace','gold']] },
+    { href: '#/trivia-battle', icon: '🏆', title: 'Trivia Showdown', sub: 'Same Phone OR Async Link', desc: 'Play split-screen on one phone, or send a link to compare scores.', tags: [['Async Link','mint'],['Same Phone','pink']] },
+    { href: '#/truth-dare', icon: '🎴', title: 'Truth, Dare or Confession', sub: 'Pass & Play', desc: 'Sweet, chaotic, or deep & spicy. Flip through a deck built for real conversation.', tags: [['Same Phone','pink'],['300+ Prompts','gold']] },
+    { href: '#/know-me', icon: '🧠', title: 'How Well Do You Know Me?', sub: 'Async Link', desc: 'Answer 10 questions, send the link, find out your compatibility.', tags: [['Async Link','mint'],['80 Questions','violet']] },
+    { href: '#/this-or-that', icon: '⚡', title: 'This or That', sub: 'Pass & Play or Async Link', desc: '15 rapid-fire choices. See where you match and clash.', tags: [['Async Link','mint'],['Same Phone','pink']] },
+    { href: '#/sync-test', icon: '👆', title: 'Two-Finger Sync Test', sub: 'Same Phone', desc: 'Both tap the same millisecond. Five rounds.', tags: [['Same Phone','pink'],['5 Rounds','violet']] },
+    { href: '#/date-wheel', icon: '🎡', title: 'Date Night Wheel', sub: 'Same Phone', desc: 'Stop arguing about dinner. Spin the wheel.', tags: [['Same Phone','pink'],['Custom Slices','violet']] },
+    { href: '#/love-decoder', icon: '💗', title: 'Love Language Decoder', sub: 'Same Phone', desc: '12 scenarios reveal your primary and secondary love languages.', tags: [['Same Phone','pink'],['12 Scenarios','gold']] },
+    { href: '#/never-have-i-ever', icon: '🙊', title: 'Never Have I Ever', sub: 'Same Phone', desc: 'Take turns reading prompts. Lose a heart if you\'ve done it.', tags: [['Same Phone','pink'],['30 Prompts','gold']] },
+    { href: '#/would-you-rather', icon: '🤔', title: 'Would You Rather', sub: 'Same Phone', desc: 'Impossible dilemmas. See if your partner picks the same crazy option.', tags: [['Same Phone','pink'],['24 Dilemmas','violet']] },
+    { href: '#/memory-match', icon: '🃏', title: 'Emoji Memory Match', sub: 'Same Phone', desc: 'A classic memory game with couples-themed emojis.', tags: [['Same Phone','pink'],['Quick Game','gold']] }
+  ];
+
+  const now = new Date();
+  const doy = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000);
+  const daily = DAILY_CHALLENGES[doy % DAILY_CHALLENGES.length];
+  const todayKey = 'sh_daily_' + now.toISOString().slice(0, 10);
+  const doneToday = safeGetItem(todayKey) === '1';
+
+  return {
+    html: `
+    <section class="page">
+      <div class="hero">
+        <h1>14 Couple Games.<br>Play Live or Pass the Phone.</h1>
+        <p class="lead">Use the <strong>Live Link</strong> to play from different houses in real-time, or send an <strong>Async Link</strong> to compare scores later. No logins. No servers.</p>
+        <div class="hero-badges">
+          <span class="pill mint">🌍 Long Distance (Live Link)</span>
+          <span class="pill pink">💞 Same Phone</span>
+        </div>
+        <a class="btn" href="#/tictactoe" data-nav>Play Tic-Tac-Toe →</a>
+      </div>
+
+      <div class="ad-slot ad-slot-top" aria-hidden="true"><span>Ad · Top Banner</span></div>
+
+      <div class="daily">
+        <div class="em">🌙</div>
+        <div style="flex:1">
+          <h3>Daily Couple Challenge</h3>
+          <p>${esc(daily)}</p>
+          <button class="btn sm ghost" id="dailyDone" style="margin-top:10px" ${doneToday ? 'disabled' : ''}>
+            ${doneToday ? '✓ Done today' : 'Mark as done'}
+          </button>
+        </div>
+      </div>
+
+      <div class="section-title">
+        <h2>All Games</h2>
+        <span>14 games · free</span>
+      </div>
+
+      <div class="grid">
+        ${games.map(g => `
+          <a class="game-card" href="${g.href}" data-nav>
+            <div class="gc-top">
+              <div class="gc-icon">${g.icon}</div>
+              <div>
+                <h3>${g.title}</h3>
+                <p class="gc-sub">${g.sub}</p>
+              </div>
+            </div>
+            <p class="desc">${g.desc}</p>
+            <div class="gc-tags">${g.tags.map(([t, c]) => `<span class="pill ${c}">${t}</span>`).join('')}</div>
+          </a>
+        `).join('')}
+      </div>
+
+      <div class="ad-slot ad-slot-mid" aria-hidden="true"><span>Ad · Below Games</span></div>
+
+      <article class="article">
+        <h2>What is SyncHeart?</h2>
+        <p>SyncHeart is a free collection of fourteen couple games designed to be played in the small, unglamorous moments of a relationship. It includes <strong>Live P2P games</strong> so you can play with your partner from anywhere, and <strong>Ephemeral Chat</strong> that leaves no trace.</p>
+      </article>
+    </section>`,
+    mount() {
+      const btn = $('#dailyDone');
+      if (btn) {
+        btn.addEventListener('click', () => {
+          safeSetItem(todayKey, '1');
+          btn.textContent = '✓ Done today';
+          btn.disabled = true;
+          Sound.chime(); haptic(20);
+          toast('Challenge complete 💞');
+        });
+      }
+    }
+  };
+}
+ROUTES['/'] = homeView;
+
+/* ============================================================================
+   GAME 1 — TIC TAC TOE (BOTH MODES)
+   ============================================================================ */
+function ticTacToeView(params) {
+  const room = params.get('room');
+  const article = `<article class="article"><h2>How to Play</h2><p>You can play on the same phone by passing it back and forth, or host a live room to play from different places. Live mode uses P2P WebRTC, so no data is stored on any server.</p></article>`;
+  const view = pageShell('❌ Tic Tac Toe', 'Play on one phone, or host a live room.', `<div id="tttRoot"></div>`, article);
+
+  view.mount = () => {
+    const root = $('#tttRoot');
+
+    if (room) {
+      initLive(false, room);
+      return;
+    }
+
+    root.innerHTML = `
+      <div class="mode-selector">
+        <button class="mode-btn active" id="tttModeLocal">
+          <span class="em">📱</span>
+          <div class="title">Pass & Play</div>
+          <div class="desc">Same phone</div>
+        </button>
+        <button class="mode-btn" id="tttModeLive">
+          <span class="em">🌍</span>
+          <div class="title">Live Link</div>
+          <div class="desc">Play from anywhere</div>
+        </button>
+      </div>
+      <div id="tttArea"></div>
+    `;
+
+    $('#tttModeLocal').addEventListener('click', () => {
+      $('#tttModeLocal').classList.add('active'); $('#tttModeLive').classList.remove('active');
+      live.disconnect();
+      initLocal();
+    });
+    $('#tttModeLive').addEventListener('click', () => {
+      $('#tttModeLive').classList.add('active'); $('#tttModeLocal').classList.remove('active');
+      initLive(true, null);
+    });
+
+    initLocal();
+
+    function initLocal() {
+      const area = $('#tttArea');
+      let board = Array(9).fill(null);
+      let turn = 'X';
+      let winner = null;
+      const winLines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+      function checkWin() {
+        for (let line of winLines) {
+          const [a,b,c] = line;
+          if (board[a] && board[a] === board[b] && board[a] === board[c]) return line;
+        }
+        return board.includes(null) ? null : 'draw';
+      }
+
+      function render() {
+        const status = winner === 'draw' ? "It's a draw!" : winner ? `Winner: ${board[winner[0]]}` : `Player ${turn}'s Turn`;
+        area.innerHTML = `
+          <div class="card center">
+            <h2 style="font-size:1.1rem;margin-bottom:16px;color:var(--mint)">${status}</h2>
+            <div class="ttt-grid">
+              ${board.map((cell, i) => `
+                <div class="ttt-cell ${cell ? cell.toLowerCase() : ''} ${winner && winner.includes(i) ? 'win' : ''}" data-i="${i}">
+                  ${cell || ''}
+                </div>
+              `).join('')}
+            </div>
+            ${winner ? `<button class="btn" id="tttReset">Play Again</button>` : ''}
+          </div>`;
+        if (!winner) {
+          $$('.ttt-cell').forEach(cell => cell.addEventListener('click', () => {
+            const i = Number(cell.dataset.i);
+            if (board[i]) return;
+            board[i] = turn;
+            winner = checkWin();
+            turn = turn === 'X' ? 'O' : 'X';
+            Sound.pop(); haptic(15);
+            if (winner) Sound.win();
+            render();
+          }));
+        } else {
+          $('#tttReset').addEventListener('click', () => { board = Array(9).fill(null); turn = 'X'; winner = null; render(); });
+        }
+      }
+      render();
+    }
+
+    function initLive(isHost, joinRoomId) {
+      const area = $('#tttArea');
+      let board = Array(9).fill(null);
+      let myTurn = false;
+      let winner = null;
+      const winLines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+      function checkWin() {
+        for (let line of winLines) {
+          const [a,b,c] = line;
+          if (board[a] && board[a] === board[b] && board[a] === board[c]) return line;
+        }
+        return board.includes(null) ? null : 'draw';
+      }
+
+      function render() {
+        const isX = live.role === 'host';
+        const status = winner === 'draw' ? "It's a draw!" : winner ? `Winner: ${board[winner[0]]}` : myTurn ? 'Your turn!' : "Partner's turn...";
+
+        area.innerHTML = `
+          <div class="card center">
+            <h2 style="font-size:1.1rem;margin-bottom:4px;color:${myTurn && !winner ? 'var(--mint)' : 'var(--text)'}">${status}</h2>
+            <p class="muted tiny" style="margin-bottom:16px">You are <b>${isX ? 'X' : 'O'}</b></p>
+            <div class="ttt-grid">
+              ${board.map((cell, i) => `
+                <div class="ttt-cell ${cell ? cell.toLowerCase() : ''} ${winner && winner.includes(i) ? 'win' : ''}" data-i="${i}">
+                  ${cell || ''}
+                </div>
+              `).join('')}
+            </div>
+            ${winner ? `<button class="btn" id="tttLiveReset">Play Again</button>` : ''}
+          </div>`;
+
+        if (!winner) {
+          $$('.ttt-cell').forEach(cell => {
+            cell.addEventListener('click', () => {
+              const i = Number(cell.dataset.i);
+              if (!myTurn || board[i]) return;
+              makeMove(i, isX ? 'X' : 'O');
+              live.send({ type: 'move', index: i, char: isX ? 'X' : 'O' });
+            });
+          });
+        } else {
+          $('#tttLiveReset').addEventListener('click', () => {
+            board = Array(9).fill(null); winner = null;
+            myTurn = isX;
+            live.send({ type: 'reset' });
+            render();
+          });
+        }
+      }
+
+      function makeMove(i, char) {
+        board[i] = char;
+        winner = checkWin();
+        myTurn = false;
+        render();
+        Sound.pop(); haptic(15);
+        if (winner) Sound.win();
+      }
+
+      live.onData = (data) => {
+        if (data.type === 'move') {
+          makeMove(data.index, data.char);
+          myTurn = true;
+          render();
+        } else if (data.type === 'reset') {
+          board = Array(9).fill(null); winner = null;
+          myTurn = live.role === 'host';
+          render();
+          toast('Partner reset the game');
+        }
+      };
+
+      live.onConnect = () => {
+        toast('Partner connected! Game starting...');
+        Sound.chime();
+        if (isHost) myTurn = true;
+        render();
+      };
+
+      live.onDisconnect = () => {
+        toast('Partner disconnected.');
+        area.innerHTML = `<div class="card center"><h2>Partner Disconnected</h2><button class="btn" id="tttBack">Back to Lobby</button></div>`;
+        $('#tttBack').addEventListener('click', () => location.hash = '#/tictactoe');
+      };
+
+      live.onError = (err) => {
+        area.innerHTML = `<div class="card center"><h2>Connection Failed</h2><p class="muted small">${connectError(err)}</p><button class="btn" id="tttRetry">Retry</button></div>`;
+        $('#tttRetry').addEventListener('click', () => { if (joinRoomId) initLive(false, joinRoomId); else initLive(true, null); });
+      };
+
+      if (joinRoomId) {
+        area.innerHTML = `<div class="card center"><h2>Connecting...</h2><p class="muted small">Waiting for host...</p></div>`;
+        live.join(joinRoomId, live.onConnect, live.onData, live.onDisconnect, live.onError);
+      } else {
+        area.innerHTML = `
+          <div class="card center">
+            <h2>Host a Live Game</h2>
+            <p class="muted small" style="margin-bottom:16px">Generating secure room...</p>
+            <div id="tttLinkArea"></div>
+          </div>`;
+        
+        live.init((id) => {
+          const link = shareLink('tictactoe', null) + '?room=' + id; // 注意这里直接用 shareLink 构建
+          $('#tttLinkArea').innerHTML = `
+            <div class="link-box">
+              <input readonly value="${esc(link)}" />
+              <button class="btn sm" id="tttCopy">Copy</button>
+            </div>
+            <p class="muted small" style="margin-top:12px">Send this link to your partner.</p>
+            <p class="tiny" style="color:var(--gold)">Waiting for partner to join...</p>
+            <button class="btn ghost" id="tttCancel" style="margin-top:16px">Cancel</button>
+          `;
+          $('#tttCopy').addEventListener('click', () => copyText(link).then(ok => toast(ok ? 'Link copied ✓' : 'Copy failed')));
+          $('#tttCancel').addEventListener('click', () => location.hash = '#/tictactoe');
+        }, live.onConnect, live.onData, live.onDisconnect, live.onError);
+      }
+    }
+  };
+  return view;
+}
+ROUTES['/tictactoe'] = ticTacToeView;
+
+/* ============================================================================
+   GAME 2 — LIVE SECRET CHAT (P2P)
+   ============================================================================ */
+function liveChatView(params) {
+  const room = params.get('room');
+  const article = `<article class="article"><h2>How to Play Live</h2><p>Host a room, copy the link, and send it to your partner. Once they join, you are connected via WebRTC. Messages pass directly between your devices and are never stored on a server.</p></article>`;
+  const view = pageShell('💬 Live Secret Chat', 'Real-time P2P. Zero trace. No servers.', `<div id="chatRoot"></div>`, article);
+
+  view.mount = () => {
+    const root = $('#chatRoot');
+    let isHost = false;
+
+    function renderChat() {
+      root.innerHTML = `
+        <div class="chat-container">
+          <div class="chat-header">
+            <span class="small muted">🔒 P2P Encrypted</span>
+            <span class="tiny" style="color:var(--mint)">● Connected</span>
+          </div>
+          <div class="chat-messages" id="chatMsgs"></div>
+          <div class="chat-input-row">
+            <input type="text" id="chatInput" placeholder="Type a secret..." autocomplete="off" />
+            <button id="chatSend">Send</button>
+          </div>
+        </div>
+      `;
+
+      const msgsEl = $('#chatMsgs');
+      const inputEl = $('#chatInput');
+
+      function addMsg(text, isMe) {
+        const div = document.createElement('div');
+        div.className = `chat-msg ${isMe ? 'right' : 'left'}`;
+        div.textContent = text;
+        msgsEl.appendChild(div);
+        msgsEl.scrollTop = msgsEl.scrollHeight;
+      }
+
+      function sendMsg() {
+        const val = inputEl.value.trim();
+        if (!val) return;
+        addMsg(val, true);
+        live.send({ type: 'msg', text: val });
+        inputEl.value = '';
+        Sound.pop(); haptic(10);
+      }
+
+      $('#chatSend').addEventListener('click', sendMsg);
+      inputEl.addEventListener('keydown', e => { if (e.key === 'Enter') sendMsg(); });
+
+      live.onData = (data) => {
+        if (data.type === 'msg') addMsg(data.text, false);
+      };
+    }
+
+    live.onConnect = () => { toast('Connected!'); renderChat(); };
+    live.onDisconnect = () => {
+      toast('Partner disconnected.');
+      root.innerHTML = `<div class="card center"><h2>Partner Disconnected</h2><button class="btn" id="chatBack">Back to Lobby</button></div>`;
+      $('#chatBack').addEventListener('click', () => location.hash = '#/live-chat');
+    };
+    live.onError = (err) => {
+      root.innerHTML = `<div class="card center"><h2>Connection Failed</h2><p class="muted small">${connectError(err)}</p><button class="btn" id="chatRetry">Retry</button></div>`;
+      $('#chatRetry').addEventListener('click', () => { if (room) liveChatView(params).mount(); else liveChatView(params).mount(); });
+    };
+
+    if (room) {
+      isHost = false;
+      root.innerHTML = `<div class="card center"><h2>Connecting...</h2></div>`;
+      live.join(room, live.onConnect, live.onData, live.onDisconnect, live.onError);
+    } else {
+      root.innerHTML = `<div class="card center"><h2>Host a Chat</h2><p class="muted small">Generating room...</p><div id="chatLinkArea"></div></div>`;
+      live.init((id) => {
+        isHost = true;
+        const link = shareLink('live-chat', null) + '?room=' + id; // 注意这里
+        $('#chatLinkArea').innerHTML = `
+          <div class="link-box">
+            <input readonly value="${esc(link)}" />
+            <button class="btn sm" id="chatCopy">Copy</button>
+          </div>
+          <p class="muted small" style="margin-top:12px">Send this to your partner.</p>
+          <p class="tiny" style="color:var(--gold)">Waiting for partner...</p>
+        `;
+        $('#chatCopy').addEventListener('click', () => copyText(link).then(ok => toast(ok ? 'Link copied ✓' : 'Copy failed')));
+      }, live.onConnect, live.onData, live.onDisconnect, live.onError);
+    }
+  };
+  return view;
+}
+ROUTES['/live-chat'] = liveChatView;
+
+/* ============================================================================
+   GAME 3 — TRIVIA (BOTH MODES)
+   ============================================================================ */
+function triviaBattleView(params) {
+  const payload = params.get('d');
+  let challengerData = null;
+  if (payload) {
+    try { challengerData = JSON.parse(b64d(payload)); } catch (e) {}
+  }
+
+  const article = `<article class="article"><h2>How to Play</h2><p>Play 10 questions as fast as you can. Generate a link and send it to your partner. They play the same 10 questions, and the app compares your scores.</p></article>`;
+  const view = pageShell('🏆 Trivia Showdown', 'Play split-screen on one phone, or send a link.', `<div id="tbRoot"></div>`, article);
+
+  view.mount = () => {
+    const root = $('#tbRoot');
+
+    if (challengerData) {
+      playAsync(challengerData);
+      return;
+    }
+
+    root.innerHTML = `
+      <div class="mode-selector">
+        <button class="mode-btn active" id="trivModeLocal">
+          <span class="em">📱</span>
+          <div class="title">Pass & Play</div>
+          <div class="desc">Split screen</div>
+        </button>
+        <button class="mode-btn" id="trivModeAsync">
+          <span class="em">🌍</span>
+          <div class="title">Async Link</div>
+          <div class="desc">Compare scores</div>
+        </button>
+      </div>
+      <div id="tbArea"></div>
+    `;
+
+    $('#trivModeLocal').addEventListener('click', () => {
+      $('#trivModeLocal').classList.add('active'); $('#trivModeAsync').classList.remove('active');
+      playLocal();
+    });
+    $('#trivModeAsync').addEventListener('click', () => {
+      $('#trivModeAsync').classList.add('active'); $('#trivModeLocal').classList.remove('active');
+      playAsync(null);
+    });
+
+    playLocal();
+
+    function playLocal() {
+      const area = $('#tbArea');
+      let running = false, timeLeft = 60, score = { p1: 0, p2: 0 }, frozen = { p1: false, p2: false }, qIndex = 0, order = [], timerId = null;
+
+      function start() {
+        running = true; timeLeft = 60; score = { p1: 0, p2: 0 }; frozen = { p1: false, p2: false }; qIndex = 0; order = shuffle(TRIVIA.map((_, i) => i));
+        render(); timerId = setInterval(tick, 1000);
+      }
+
+      function tick() { timeLeft--; const el = $('#tbTimer'); if (el) el.textContent = timeLeft + 's'; if (timeLeft <= 0) end(); }
+      function currentQ() { return TRIVIA[order[qIndex % order.length]]; }
+
+      function render() {
+        const q = currentQ();
+        area.innerHTML = `
+          <div class="triv-timer">⏱ <span id="tbTimer">${timeLeft}s</span></div>
+          <div class="split">
+            <div class="split-half top p1" id="tb-p1"><div class="triv-q">${esc(q[0])}</div><div class="triv-opts"><button class="triv-opt" data-player="p1" data-ans="0">${esc(q[1])}</button><button class="triv-opt" data-player="p1" data-ans="1">${esc(q[2])}</button></div></div>
+            <div class="split-half p2" id="tb-p2"><div class="triv-q">${esc(q[0])}</div><div class="triv-opts"><button class="triv-opt" data-player="p2" data-ans="0">${esc(q[1])}</button><button class="triv-opt" data-player="p2" data-ans="1">${esc(q[2])}</button></div></div>
+          </div>`;
+        $$('.triv-opt').forEach(btn => btn.addEventListener('pointerdown', e => { e.preventDefault(); handleAnswer(btn.dataset.player, Number(btn.dataset.ans)); }));
+      }
+
+      function handleAnswer(player, ans) {
+        if (!running || frozen[player]) return;
+        const q = currentQ();
+        if (ans === q[3]) {
+          score[player] += 10; qIndex++; Sound.chime();
+          setTimeout(() => { if (running) render(); }, 120);
+        } else {
+          frozen[player] = true; Sound.buzz();
+          setTimeout(() => { frozen[player] = false; }, 2000);
+        }
+      }
+
+      function end() {
+        running = false; clearInterval(timerId);
+        const winner = score.p1 === score.p2 ? 'Tie' : score.p1 > score.p2 ? 'Player 1 Wins' : 'Player 2 Wins';
+        area.innerHTML = `<div class="card center"><h2>${winner}</h2><div class="stat-row"><div class="stat"><b>${score.p1}</b><span>P1</span></div><div class="stat"><b>vs</b><span>&nbsp;</span></div><div class="stat"><b>${score.p2}</b><span>P2</span></div></div><button class="btn" id="tbAgain">Rematch</button></div>`;
+        Sound.fanfare(); $('#tbAgain').addEventListener('click', start);
+      }
+
+      area.innerHTML = `<div class="card center"><h2>Trivia Showdown</h2><p class="muted small">60 seconds. First correct tap wins.</p><button class="btn" id="tbStart">Start →</button></div>`;
+      $('#tbStart').addEventListener('click', start);
+    }
+
+    function playAsync(p1Data) {
+      const area = $('#tbArea');
+      const st = { idx: 0, score: 0, order: [], startTime: 0 };
+
+      if (p1Data) {
+        st.order = p1Data.order; play();
+      } else {
+        area.innerHTML = `<div class="card center"><h2>Async Trivia</h2><p class="muted small">10 questions. Send the link for your partner to beat your score.</p><button class="btn" id="tbStart">Start →</button></div>`;
+        $('#tbStart').addEventListener('click', () => { st.order = shuffle(TRIVIA.map((_, i) => i)).slice(0, 10); st.idx = 0; st.score = 0; play(); });
+      }
+
+      function play() {
+        if (st.idx >= 10) return showResult();
+        const q = TRIVIA[st.order[st.idx]];
+        area.innerHTML = `
+          <div class="stage-head"><h2>Question ${st.idx + 1} / 10</h2><span class="pill violet">Score: ${st.score}</span></div>
+          <div class="progress"><i style="width:${(st.idx / 10) * 100}%"></i></div>
+          <div class="qtext">${esc(q[0])}</div>
+          <div id="tbOpts"><button class="opt" data-v="0">${esc(q[1])}</button><button class="opt" data-v="1">${esc(q[2])}</button></div>`;
+        $$('#tbOpts .opt').forEach(b => b.addEventListener('click', () => {
+          const ans = Number(b.dataset.v);
+          if (ans === q[3]) { st.score += 10; Sound.chime(); } else { Sound.buzz(); }
+          st.idx++; setTimeout(play, 300);
+        }));
+      }
+
+      function showResult() {
+        const data = { order: st.order, score: st.score };
+        const link = shareLink('trivia-battle', JSON.stringify(data));
+        
+        if (p1Data) {
+          const p1 = p1Data.score, p2 = st.score;
+          const winner = p1 > p2 ? 'Partner' : p2 > p1 ? 'You' : 'Tie';
+          area.innerHTML = `
+            <div class="card center">
+              <h2>Result</h2>
+              <div class="stat-row">
+                <div class="stat"><b>${p1}</b><span>Partner</span></div>
+                <div class="stat"><b>vs</b><span>&nbsp;</span></div>
+                <div class="stat"><b>${p2}</b><span>You</span></div>
+              </div>
+              <h2 style="margin-top:16px">${winner} win!</h2>
+              <button class="btn ghost" id="tbAgain">Play Again</button>
+            </div>`;
+          $('#tbAgain').addEventListener('click', () => { location.hash = '#/trivia-battle'; });
+        } else {
+          area.innerHTML = `
+            <div class="card center">
+              <h2>Your Score: ${st.score}</h2>
+              <p class="muted small">Send this link to your partner to see who wins.</p>
+              <div class="link-box">
+                <input readonly value="${esc(link)}" />
+                <button class="btn sm" id="tbCopy">Copy</button>
+              </div>
+              <button class="btn mint" id="tbWA">💬 WhatsApp</button>
+              <button class="btn ghost" id="tbRestart" style="margin-top:12px">Start Over</button>
+            </div>`;
+          $('#tbCopy').addEventListener('click', () => copyText(link).then(ok => toast(ok ? 'Copied ✓' : 'Failed')));
+          $('#tbWA').addEventListener('click', () => whatsappShare('I scored ' + st.score + ' in Trivia Showdown. Beat me!', link));
+          $('#tbRestart').addEventListener('click', () => { location.hash = '#/trivia-battle'; });
+        }
+      }
+    }
+  };
+  return view;
+}
+ROUTES['/trivia-battle'] = triviaBattleView;
+
+/* ============================================================================
+   GAME 4 — KNOW ME
+   ============================================================================ */
+const KM_COUNT = 10;
+function knowMeView(params) {
+  const payload = params.get('d');
+  let challenger = null, questionIds = null, theirAnswers = null;
+  if (payload) {
+    try {
+      const parts = b64d(payload).split('|');
+      challenger = parts[0] || 'Your partner';
+      questionIds = parts[1].split(',').map(Number);
+      theirAnswers = parts[2].split(',').map(Number);
+      if (questionIds.length !== KM_COUNT || theirAnswers.length !== KM_COUNT) throw new Error('bad');
+    } catch (e) { challenger = null; }
+  }
+
+  const article = `<article class="article"><h2>How to Play</h2><p>Player 1 answers 10 questions, sends the link. Player 2 guesses the answers. The app reveals your compatibility score.</p></article>`;
+  const view = pageShell('🧠 How Well Do You Know Me?', 'Answer 10 questions about yourself, then send the link.', `<div id="kmRoot"></div>`, article);
+
+  view.mount = () => {
+    const root = $('#kmRoot');
+
+    if (challenger) {
+      const st = { idx: 0, answers: [] };
+      const qs = questionIds.map(id => KNOW_ME[id]).filter(Boolean);
+      if (qs.length !== KM_COUNT) {
+        root.innerHTML = `<div class="card center"><p class="muted">This link is invalid or incomplete.</p><a class="btn" href="#/know-me" data-nav>Start a new quiz</a></div>`;
+        return;
+      }
+      renderGuess();
+
+      function renderGuess() {
+        if (st.idx >= KM_COUNT) return showResult();
+        const q = qs[st.idx];
+        root.innerHTML = `
+          <div class="stage-head">
+            <h2>${esc(challenger)} challenged you!</h2>
+            <span class="pill violet">${st.idx + 1} / ${KM_COUNT}</span>
+          </div>
+          <div class="progress"><i style="width:${(st.idx / KM_COUNT) * 100}%"></i></div>
+          <div class="qtext">${esc(q[0])}</div>
+          <div id="kmOpts">
+            ${q[1].map((o, i) => `<button class="opt" data-i="${i}"><span class="dot">${String.fromCharCode(65 + i)}</span><span>${esc(o)}</span></button>`).join('')}
+          </div>`;
+        $$('#kmOpts .opt').forEach(b => {
+          b.addEventListener('click', () => {
+            st.answers.push(Number(b.dataset.i));
+            st.idx++;
+            Sound.pop(); haptic(12);
+            b.classList.add('selected');
+            setTimeout(renderGuess, 180);
+          });
+        });
+      }
+
+      function showResult() {
+        let score = 0;
+        const rows = qs.map((q, i) => {
+          const match = st.answers[i] === theirAnswers[i];
+          if (match) score++;
+          return `<div class="answer-row ${match ? 'match' : 'miss'}">
+            <div class="ar-q">${esc(q[0])}</div>
+            <div class="ar-a">${esc(q[1][theirAnswers[i]])}</div>
+            <div class="ar-ico">${match ? '✅' : '❌'}</div>
+            <div class="ar-a right">${esc(q[1][st.answers[i]])}</div>
+          </div>`;
+        }).join('');
+
+        const pct = Math.round((score / KM_COUNT) * 100);
+        const verdict = pct >= 80 ? 'Elite-level knowledge!' : pct >= 50 ? 'Solid! A few surprises.' : 'Well, at least the conversation will be interesting.';
+
+        root.innerHTML = `
+          <div class="card center" style="margin-bottom:16px">
+            <div class="score-ring" style="--p:${pct}%">
+              <div><div class="val">${pct}%</div><div class="lbl">Compatibility</div></div>
+            </div>
+            <h2 style="margin:6px 0 6px">${score} / ${KM_COUNT} correct</h2>
+            <p class="muted small" style="margin-bottom:16px">${verdict}</p>
+            <div class="btn-row">
+              <button class="btn" id="kmCard">📸 Download Result Card</button>
+              <button class="btn ghost" id="kmAgain">🔄 Play Again</button>
+            </div>
+          </div>
+          <h3 style="margin:20px 0 10px;font-size:.95rem">Side-by-side breakdown</h3>
+          ${rows}
+          <a class="btn ghost" href="#/know-me" data-nav>Create your own quiz →</a>`;
+
+        Sound.win();
+        $('#kmCard').addEventListener('click', () => downloadShareCard({
+          emoji: '💞', title: 'How well do you know me?', score: pct + '%', scoreLabel: score + '/' + KM_COUNT,
+          subtitle: challenger + ' vs. their partner', scoreColor: pct >= 70 ? '#00E5A8' : '#FF3E7F', filename: 'know-me'
+        }));
+        $('#kmAgain').addEventListener('click', () => navigate('#/know-me'));
+      }
+      return;
+    }
+
+    const st = { name: '', qIds: [], answers: [], idx: 0 };
+    renderName();
+
+    function renderName() {
+      root.innerHTML = `
+        <div class="card">
+          <h2 style="font-size:1.05rem;margin-bottom:6px">What's your name?</h2>
+          <p class="muted small" style="margin-bottom:16px">Your partner will see this on the challenge screen.</p>
+          <div class="field">
+            <input class="input" id="kmName" type="text" maxlength="18" placeholder="e.g. Alex" autocomplete="off" />
+          </div>
+          <button class="btn" id="kmStart">Start my quiz →</button>
+        </div>`;
+      const input = $('#kmName');
+      input.focus();
+      const go = () => {
+        const v = input.value.trim().replace(/\|/g, '');
+        if (v.length < 1) { toast('Enter your name first'); return; }
+        st.name = v; startQuiz();
+      };
+      $('#kmStart').addEventListener('click', go);
+      input.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+    }
+
+    function startQuiz() {
+      st.qIds = shuffle(KNOW_ME.map((_, i) => i)).slice(0, KM_COUNT);
+      st.answers = []; st.idx = 0;
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      if (st.idx >= KM_COUNT) return renderShare();
+      const q = KNOW_ME[st.qIds[st.idx]];
+      root.innerHTML = `
+        <div class="stage-head">
+          <h2>Question ${st.idx + 1}</h2>
+          <span class="pill pink">${st.idx + 1} / ${KM_COUNT}</span>
+        </div>
+        <div class="progress"><i style="width:${(st.idx / KM_COUNT) * 100}%"></i></div>
+        <div class="qtext">${esc(q[0])}</div>
+        <div id="kmOpts">
+          ${q[1].map((o, i) => `<button class="opt" data-i="${i}"><span class="dot">${String.fromCharCode(65 + i)}</span><span>${esc(o)}</span></button>`).join('')}
+        </div>`;
+      $$('#kmOpts .opt').forEach(b => {
+        b.addEventListener('click', () => {
+          st.answers.push(Number(b.dataset.i)); st.idx++;
+          Sound.pop(); haptic(12);
+          b.classList.add('selected');
+          setTimeout(renderQuestion, 180);
+        });
+      });
+    }
+
+    function renderShare() {
+      const data = st.name + '|' + st.qIds.join(',') + '|' + st.answers.join(',');
+      const link = shareLink('know-me', data);
+      root.innerHTML = `
+        <div class="card center" style="margin-bottom:16px">
+          <div style="font-size:2.6rem;line-height:1;margin-bottom:10px">🎉</div>
+          <h2 style="margin-bottom:6px">Your quiz is ready!</h2>
+          <p class="muted small">Send this link to your partner and see if they can guess your answers.</p>
+        </div>
+        <div class="link-box">
+          <input id="kmLink" readonly value="${esc(link)}" />
+          <button class="btn sm" id="kmCopy" style="flex:0 0 auto">Copy</button>
+        </div>
+        <div class="btn-row" style="margin-bottom:14px">
+          <button class="btn mint" id="kmWA">💬 Share on WhatsApp</button>
+        </div>
+        <button class="btn ghost" id="kmRestart" style="margin-top:4px">🔄 Start over</button>`;
+      Sound.chime();
+      const msg = `💞 I made a quiz for you: "How well do you know me?" \u2014 guess my 10 answers!`;
+      $('#kmCopy').addEventListener('click', () => copyText(link).then(ok => toast(ok ? 'Link copied ✓' : 'Copy failed')));
+      $('#kmWA').addEventListener('click', () => whatsappShare(msg, link));
+      $('#kmRestart').addEventListener('click', () => { st.idx = 0; st.answers = []; st.qIds = []; renderName(); });
+    }
+  };
+  return view;
+}
+ROUTES['/know-me'] = knowMeView;
+
+/* ============================================================================
+   GAME 5 — TWO-FINGER SYNC
+   ============================================================================ */
+const SYNC_ROUNDS = 5;
+function syncTestView() {
+  const article = `<article class="article"><h2>How to Play</h2><p>Both players tap their side of the screen when the screen flashes. Closest timing wins.</p></article>`;
+  const view = pageShell('👆 Two-Finger Sync Test', 'Both tap the same millisecond. Five rounds. Good luck.', `<div id="syncRoot"></div>`, article);
+
+  view.mount = () => {
+    const root = $('#syncRoot');
+    const st = { round: 0, results: [], taps: { top: null, bottom: null }, active: false, startTime: 0, timers: [], running: false };
+
+    function clearTimers() { st.timers.forEach(t => clearTimeout(t)); st.timers = []; }
+    function shell() {
+      return `<div class="split">
+        <div class="split-half top" id="zoneTop"><span class="split-label">Partner A</span><div class="split-status"></div></div>
+        <div class="split-half p2" id="zoneBottom"><span class="split-label">Partner B</span><div class="split-status"></div></div>
+      </div>`;
+    }
+    function setStatus(text, sub) {
+      const inner = `${esc(text)}${sub ? `<small>${esc(sub)}</small>` : ''}`;
+      const t = $('#zoneTop .split-status'); const b = $('#zoneBottom .split-status');
+      if (t) t.innerHTML = inner; if (b) b.innerHTML = inner;
+    }
+    function intro() {
+      root.innerHTML = `
+        <div class="card center">
+          <div style="font-size:2.4rem;margin-bottom:10px">👆</div>
+          <h2 style="margin-bottom:8px">Sit opposite each other</h2>
+          <p class="muted small" style="margin-bottom:18px">One takes the top, the other takes the bottom. Tap when the screen flashes.</p>
+          <button class="btn" id="syncStart">Start the test →</button>
+        </div>`;
+      $('#syncStart').addEventListener('click', () => { st.round = 0; st.results = []; st.running = true; Sound.unlock(); nextRound(); });
+    }
+    function nextRound() {
+      if (st.round >= SYNC_ROUNDS) return results();
+      st.taps = { top: null, bottom: null }; st.active = false;
+      root.innerHTML = shell(); attachTaps();
+      setStatus(`Round ${st.round + 1} of ${SYNC_ROUNDS}`, 'Get ready\u2026'); Sound.click();
+      let n = 3;
+      st.timers.push(setTimeout(() => {
+        setStatus(String(n), 'Ready\u2026'); Sound.click();
+        const iv = setInterval(() => {
+          n--;
+          if (n > 0) { setStatus(String(n), 'Ready\u2026'); Sound.click(); }
+          else { clearInterval(iv); setStatus('Wait for it\u2026', 'Do not tap yet'); st.timers.push(setTimeout(firePulse, rnd(1000, 3800))); }
+        }, 700);
+      }, 300));
+    }
+    function firePulse() {
+      st.active = true; st.startTime = performance.now();
+      const top = $('#zoneTop'), bottom = $('#zoneBottom');
+      if (!top || !bottom) return;
+      top.classList.add('flash-p1'); bottom.classList.add('flash-p2');
+      setStatus('TAP NOW!', ''); Sound.pop(); haptic([10, 30, 10]);
+      setTimeout(() => { top.classList.remove('flash-p1'); bottom.classList.remove('flash-p2'); }, 190);
+      st.timers.push(setTimeout(() => { if (st.active) finishRound(); }, 2500));
+    }
+    function attachTaps() {
+      ['zoneTop', 'zoneBottom'].forEach(id => {
+        const el = document.getElementById(id); if (!el) return;
+        el.addEventListener('pointerdown', e => {
+          e.preventDefault();
+          const which = id === 'zoneTop' ? 'top' : 'bottom';
+          if (!st.active) return;
+          if (st.taps[which] !== null) return;
+          st.taps[which] = performance.now() - st.startTime;
+          Sound.tick(); haptic(8);
+          if (st.taps.top !== null && st.taps.bottom !== null) finishRound();
+        });
+      });
+    }
+    function finishRound() {
+      if (!st.active) return;
+      st.active = false; clearTimers();
+      const a = st.taps.top, b = st.taps.bottom;
+      let gap = null, pts;
+      if (a === null || b === null) pts = 20;
+      else { gap = Math.abs(a - b); if (gap < 50) pts = 100; else if (gap < 100) pts = 90; else if (gap < 200) pts = 75; else if (gap < 350) pts = 60; else if (gap < 600) pts = 40; else pts = 20; }
+      st.results.push({ gap, pts }); st.round++;
+      setStatus(gap === null ? 'Missed tap' : gap.toFixed(0) + ' ms apart', '+' + pts + ' points');
+      if (gap !== null && gap < 100) Sound.chime(); else Sound.buzz();
+      st.timers.push(setTimeout(() => { if (st.round >= SYNC_ROUNDS) results(); else nextRound(); }, 1250));
+    }
+    function results() {
+      st.running = false;
+      const avg = Math.round(st.results.reduce((s, r) => s + r.pts, 0) / st.results.length);
+      root.innerHTML = `
+        <div class="card center">
+          <div class="score-ring" style="--p:${avg}%"><div><div class="val">${avg}</div><div class="lbl">Sync Score</div></div></div>
+          <h2 style="margin:6px 0 8px">${avg >= 75 ? 'Telepathic!' : avg >= 50 ? 'Great sync!' : 'Room for improvement!'}</h2>
+          <button class="btn ghost" id="syncAgain">🔄 Play Again</button>
+        </div>`;
+      if (avg >= 75) Sound.fanfare(); else Sound.win();
+      $('#syncAgain').addEventListener('click', () => { st.round = 0; st.results = []; intro(); });
+    }
+    intro();
+  };
+  return view;
+}
+ROUTES['/sync-test'] = syncTestView;
+
+/* ============================================================================
+   GAME 6 — TRUTH, DARE, CONFESSION
+   ============================================================================ */
+function truthDareView() {
+  const article = `<article class="article"><h2>How to Play</h2><p>Swipe through 150+ prompts across three moods. Turn passes automatically.</p></article>`;
+  const view = pageShell('🎴 Truth, Dare or Confession', '150+ prompts across three moods. Two skips.', `<div id="tdRoot"></div>`, article);
+
+  view.mount = () => {
+    const root = $('#tdRoot');
+    const st = { turn: 0, mood: 'sweet', deck: [], idx: 0, skips: 2 };
+
+    function newDeck() { st.deck = shuffle(TD_DECK[st.mood]).slice(); st.idx = 0; renderGame(); }
+    function currentCard() {
+      if (st.idx >= st.deck.length) { st.deck = shuffle(TD_DECK[st.mood]).slice(); st.idx = 0; }
+      const raw = st.deck[st.idx];
+      const type = raw[0] === 'T' ? 'truth' : raw[0] === 'D' ? 'dare' : 'confession';
+      return { type, text: raw.slice(2) };
+    }
+    function flip(after) {
+      const card = $('#tdCard'); if (!card) { after(); return; }
+      card.classList.add('flipping'); Sound.pop(); haptic(10); setTimeout(after, 340);
+    }
+    function renderGame() {
+      const card = currentCard();
+      const player = st.turn === 0 ? 'Player 1' : 'Player 2';
+      const typeLabel = card.type === 'truth' ? 'TRUTH' : card.type === 'dare' ? 'DARE' : 'CONFESSION';
+      root.innerHTML = `
+        <div class="td-filters">
+          <button class="chip ${st.mood === 'sweet' ? 'active' : ''}" data-mood="sweet">💗 Sweet</button>
+          <button class="chip ${st.mood === 'funny' ? 'active' : ''}" data-mood="funny">😂 Funny</button>
+          <button class="chip ${st.mood === 'deep' ? 'active' : ''}" data-mood="deep">🔥 Deep</button>
+        </div>
+        <div class="td-stack">
+          <div class="td-card" id="tdCard">
+            <span class="td-type ${card.type}">${typeLabel}</span>
+            <p class="td-text">${esc(card.text)}</p>
+            <div class="td-player">Turn: <b>${esc(player)}</b></div>
+          </div>
+        </div>
+        <div class="btn-row" style="margin-bottom:12px">
+          <button class="btn" id="tdNext">Next Card →</button>
+          <button class="btn ghost" id="tdSkip" ${st.skips <= 0 ? 'disabled' : ''} style="flex:0 0 auto">Skip (${st.skips})</button>
+        </div>`;
+      $$('.chip').forEach(c => {
+        c.addEventListener('click', () => {
+          if (c.dataset.mood === st.mood) return;
+          st.mood = c.dataset.mood; st.skips = 2; Sound.click(); newDeck();
+        });
+      });
+      $('#tdNext').addEventListener('click', () => flip(() => { st.idx++; st.turn = st.turn === 0 ? 1 : 0; renderGame(); }));
+      $('#tdSkip').addEventListener('click', () => {
+        if (st.skips <= 0) return;
+        st.skips--; Sound.buzz();
+        flip(() => { st.idx++; st.turn = st.turn === 0 ? 1 : 0; renderGame(); });
+      });
+    }
+    newDeck();
+  };
+  return view;
+}
+ROUTES['/truth-dare'] = truthDareView;
+
+/* ============================================================================
+   GAME 7 — DATE WHEEL
+   ============================================================================ */
+function dateWheelView() {
+  const article = `<article class="article"><h2>How to Play</h2><p>Spin the wheel to decide dinner, activities, or who pays.</p></article>`;
+  const gameHtml = `
+    <div id="wheelRoot">
+      <div class="td-filters" id="wheelPresets">
+        <button class="chip active" data-preset="dinner">🍕 Dinner</button>
+        <button class="chip" data-preset="weekend">🏞️ Weekend</button>
+        <button class="chip" data-preset="movie">🎬 Movie</button>
+        <button class="chip" data-preset="who">🤷 Who</button>
+      </div>
+      <div class="wheel-wrap"><div class="wheel-pointer">▼</div><canvas id="wheelCanvas" width="640" height="640"></canvas></div>
+      <div class="wheel-result" id="wheelResult">Pick a preset and spin 🎡</div>
+      <button class="btn" id="wheelSpin">SPIN THE WHEEL</button>
+      <details class="faq" style="margin-top:16px"><summary>✏️ Customise slices</summary><textarea class="input" id="wheelCustom" rows="5" style="margin-top:10px"></textarea><button class="btn ghost sm" id="wheelApply" style="margin-top:10px">Apply</button></details>
+    </div>`;
+  const view = pageShell('🎡 Date Night Decision Wheel', 'Stop arguing. Spin it. Accept the result.', gameHtml, article);
+
+  view.mount = () => {
+    const canvas = $('#wheelCanvas'), ctx = canvas.getContext('2d'), resultEl = $('#wheelResult'), customInput = $('#wheelCustom');
+    let options = WHEEL_PRESETS.dinner.items.slice();
+    let angle = 0, velocity = 0, spinning = false, lastTickSlice = -1, rafId = null, lastTime = 0;
+    customInput.value = safeGetItem('sh_wheel_custom') || WHEEL_PRESETS.dinner.items.join('\n');
+    const COLORS = ['#FF3E7F','#7B42F6','#00E5A8','#FFB84D','#4D7CFF','#FF7A45','#B44DFF','#00C2FF'];
+
+    function draw() {
+      const S = canvas.width, cx = S / 2, cy = S / 2, R = S / 2 - 14;
+      ctx.clearRect(0, 0, S, S); const n = options.length;
+      if (!n) return; const arc = (Math.PI * 2) / n;
+      for (let i = 0; i < n; i++) {
+        const start = angle + i * arc;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, start, start + arc); ctx.closePath();
+        ctx.fillStyle = COLORS[i % COLORS.length]; ctx.globalAlpha = 0.86; ctx.fill(); ctx.globalAlpha = 1;
+        ctx.strokeStyle = 'rgba(15,11,30,0.55)'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(start + arc / 2);
+        ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#FFFFFF'; ctx.font = 'bold 20px "Inter"';
+        let label = options[i]; if (label.length > 15) label = label.slice(0, 14) + '…';
+        ctx.fillText(label, R - 26, 0); ctx.restore();
+      }
+      ctx.beginPath(); ctx.arc(cx, cy, 44, 0, Math.PI * 2); ctx.fillStyle = '#0F0B1E'; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 6; ctx.stroke();
+      ctx.font = '34px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('💞', cx, cy + 2);
+    }
+    function currentIndex() {
+      const n = options.length; if (!n) return 0;
+      const arc = (Math.PI * 2) / n, pointer = -Math.PI / 2;
+      let rel = (pointer - angle) % (Math.PI * 2); if (rel < 0) rel += Math.PI * 2;
+      return Math.floor(rel / arc) % n;
+    }
+    function loop(t) {
+      if (!lastTime) lastTime = t; const dt = Math.min(t - lastTime, 50); lastTime = t;
+      if (spinning) {
+        angle += velocity * dt; velocity *= Math.pow(0.9965, dt);
+        const idx = currentIndex(); if (idx !== lastTickSlice) { lastTickSlice = idx; Sound.tick(); }
+        draw();
+        if (velocity < 0.0006) { spinning = false; velocity = 0; cancelAnimationFrame(rafId); rafId = null; finishSpin(); return; }
+      }
+      rafId = requestAnimationFrame(loop);
+    }
+    function spin() {
+      if (spinning || options.length < 2) return;
+      Sound.unlock(); spinning = true; velocity = 0.018 + Math.random() * 0.016; lastTickSlice = -1;
+      resultEl.textContent = 'Spinning…'; lastTime = 0; if (!rafId) rafId = requestAnimationFrame(loop);
+    }
+    function finishSpin() { resultEl.textContent = '🎉 ' + options[currentIndex()]; Sound.win(); }
+    function setOptions(list) { options = list.filter(x => x.trim()).slice(0, 24); angle = 0; draw(); resultEl.textContent = 'Ready to spin 🎡'; }
+
+    $$('#wheelPresets .chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        $$('#wheelPresets .chip').forEach(b => b.classList.remove('active')); btn.classList.add('active');
+        setOptions(WHEEL_PRESETS[btn.dataset.preset].items.slice()); customInput.value = WHEEL_PRESETS[btn.dataset.preset].items.join('\n');
+      });
+    });
+    $('#wheelApply').addEventListener('click', () => {
+      const lines = customInput.value.split('\n').map(s => s.trim()).filter(Boolean);
+      if (lines.length < 2) return toast('Add at least 2 options');
+      safeSetItem('sh_wheel_custom', customInput.value); setOptions(lines);
+    });
+    $('#wheelSpin').addEventListener('click', spin); canvas.addEventListener('click', spin);
+    draw();
+  };
+  return view;
+}
+ROUTES['/date-wheel'] = dateWheelView;
+
+/* ============================================================================
+   GAME 8 — THIS OR THAT
+   ============================================================================ */
+const TOT_COUNT = 15;
+function thisOrThatView(params) {
+  const payload = params.get('d');
+  let challenger = null, theirChoices = null, payloadPairs = null;
+  if (payload) {
+    try {
+      const parts = b64d(payload).split('|');
+      challenger = parts[0]; theirChoices = parts[1].split('').map(Number);
+      if (parts[2]) payloadPairs = parts[2].split(',').map(Number);
+    } catch (e) { challenger = null; }
+  }
+
+  const article = `<article class="article"><h2>How to Play</h2><p>15 rapid-fire questions. See where you match and clash.</p></article>`;
+  const view = pageShell('⚡ This or That', '15 rapid-fire choices. See where you match.', `<div id="totRoot"></div>`, article);
+
+  view.mount = () => {
+    const root = $('#totRoot');
+
+    if (challenger) {
+      const st = { idx: 0, answers: [] };
+      const fallbackPairs = shuffle(THIS_OR_THAT.map((_, i) => i)).slice(0, TOT_COUNT);
+      const usedPairs = payloadPairs && payloadPairs.length === TOT_COUNT ? payloadPairs : fallbackPairs;
+      renderQ();
+      function renderQ() {
+        if (st.idx >= TOT_COUNT) return compare();
+        const pair = THIS_OR_THAT[usedPairs[st.idx]];
+        root.innerHTML = `
+          <div class="stage-head"><h2>${esc(challenger)} challenged you</h2><span class="pill violet">${st.idx + 1} / ${TOT_COUNT}</span></div>
+          <div class="progress"><i style="width:${(st.idx / TOT_COUNT) * 100}%"></i></div>
+          <div class="qtext" style="text-align:center">Pick one, fast.</div>
+          <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center">
+            <button class="opt" data-v="0" style="justify-content:center;min-height:110px;margin:0;text-align:center;flex-direction:column;font-weight:700">${esc(pair[0])}</button>
+            <span class="pill pink" style="align-self:center">or</span>
+            <button class="opt" data-v="1" style="justify-content:center;min-height:110px;margin:0;text-align:center;flex-direction:column;font-weight:700">${esc(pair[1])}</button>
+          </div>`;
+        $$('.opt').forEach(b => b.addEventListener('click', () => { st.answers.push(Number(b.dataset.v)); st.idx++; Sound.pop(); setTimeout(renderQ, 120); }));
+      }
+      function compare() {
+        let matches = 0; const clashes = [];
+        const rows = usedPairs.map((pi, i) => {
+          const pair = THIS_OR_THAT[pi]; const same = st.answers[i] === theirChoices[i];
+          if (same) matches++; else clashes.push(pair);
+          return `<div class="answer-row ${same ? 'match' : 'miss'}"><div class="ar-q">${esc(pair[0])} or ${esc(pair[1])}</div><div class="ar-a">${esc(pair[theirChoices[i]])}</div><div class="ar-ico">${same ? '✅' : '⚡'}</div><div class="ar-a right">${esc(pair[st.answers[i]])}</div></div>`;
+        }).join('');
+        const pct = Math.round((matches / TOT_COUNT) * 100);
+        root.innerHTML = `
+          <div class="card center" style="margin-bottom:16px">
+            <div class="score-ring" style="--p:${pct}%"><div><div class="val">${pct}%</div><div class="lbl">Alignment</div></div></div>
+            <h2 style="margin:6px 0 6px">${matches} of ${TOT_COUNT} matches</h2>
+            <button class="btn ghost" id="totNew">Create your own →</button>
+          </div>
+          <h3 style="font-size:.95rem;margin:18px 0 10px">Full breakdown</h3>${rows}`;
+        Sound.win();
+        $('#totNew').addEventListener('click', () => navigate('#/this-or-that'));
+      }
+      return;
+    }
+
+    const st = { mode: 'pass', phase: 'setup', idx: 0, a1: [], a2: [], pairOrder: [] };
+    setup();
+    function setup() {
+      root.innerHTML = `
+        <div class="card">
+          <h2 style="font-size:1.05rem;margin-bottom:6px">Choose your mode</h2>
+          <div class="btn-row">
+            <button class="btn" id="totPass">📱 Pass & Play</button>
+            <button class="btn mint" id="totLink">🔗 Send a Link</button>
+          </div>
+        </div>`;
+      $('#totPass').addEventListener('click', () => { st.mode = 'pass'; st.phase = 'p1'; st.pairOrder = shuffle(THIS_OR_THAT.map((_, i) => i)).slice(0, TOT_COUNT); st.idx = 0; st.a1 = []; st.a2 = []; renderQuestion(); });
+      $('#totLink').addEventListener('click', () => { st.mode = 'link'; st.phase = 'p1'; st.pairOrder = shuffle(THIS_OR_THAT.map((_, i) => i)).slice(0, TOT_COUNT); st.idx = 0; st.a1 = []; renderQuestion(); });
+    }
+    function renderQuestion() {
+      const isP2 = st.phase === 'p2'; const answers = isP2 ? st.a2 : st.a1;
+      if (st.idx >= TOT_COUNT) { if (st.mode === 'pass' && st.phase === 'p1') return handover(); if (st.mode === 'pass' && st.phase === 'p2') return comparePass(); if (st.mode === 'link') return renderLink(); }
+      const pair = THIS_OR_THAT[st.pairOrder[st.idx]];
+      root.innerHTML = `
+        <div class="stage-head"><h2>${isP2 ? 'Player 2' : 'Player 1'}'s turn</h2><span class="pill ${isP2 ? 'violet' : 'pink'}">${st.idx + 1} / ${TOT_COUNT}</span></div>
+        <div class="progress"><i style="width:${(st.idx / TOT_COUNT) * 100}%"></i></div>
+        <div class="qtext" style="text-align:center">Pick one, fast.</div>
+        <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center">
+          <button class="opt" data-v="0" style="justify-content:center;min-height:120px;margin:0;text-align:center;flex-direction:column;font-weight:700">${esc(pair[0])}</button>
+          <span class="pill pink" style="align-self:center">or</span>
+          <button class="opt" data-v="1" style="justify-content:center;min-height:120px;margin:0;text-align:center;flex-direction:column;font-weight:700">${esc(pair[1])}</button>
+        </div>`;
+      $$('.opt').forEach(b => b.addEventListener('click', () => { answers.push(Number(b.dataset.v)); st.idx++; Sound.pop(); setTimeout(renderQuestion, 110); }));
+    }
+    function handover() {
+      root.innerHTML = `<div class="card center"><h2>Pass to Player 2</h2><button class="btn" id="totGo">I'm Player 2 →</button></div>`;
+      $('#totGo').addEventListener('click', () => { st.phase = 'p2'; st.idx = 0; Sound.chime(); renderQuestion(); });
+    }
+    function comparePass() {
+      let matches = 0; const rows = st.pairOrder.map((pi, i) => {
+        const pair = THIS_OR_THAT[pi]; const same = st.a1[i] === st.a2[i]; if (same) matches++;
+        return `<div class="answer-row ${same ? 'match' : 'miss'}"><div class="ar-q">${esc(pair[0])} or ${esc(pair[1])}</div><div class="ar-a">${esc(pair[st.a1[i]])}</div><div class="ar-ico">${same ? '✅' : '⚡'}</div><div class="ar-a right">${esc(pair[st.a2[i]])}</div></div>`;
+      }).join('');
+      const pct = Math.round((matches / TOT_COUNT) * 100);
+      root.innerHTML = `<div class="card center"><div class="score-ring" style="--p:${pct}%"><div><div class="val">${pct}%</div><div class="lbl">Alignment</div></div></div><h2>${matches} matches</h2><button class="btn ghost" id="totAgain">Play Again</button></div>${rows}`;
+      Sound.win(); $('#totAgain').addEventListener('click', () => { st.phase = 'setup'; setup(); });
+    }
+    function renderLink() {
+      const link = shareLink('this-or-that', 'Partner|' + st.a1.join('') + '|' + st.pairOrder.join(','));
+      root.innerHTML = `<div class="card center"><h2>Link Ready!</h2><div class="link-box"><input readonly value="${esc(link)}"><button class="btn sm" onclick="copyText('${link}').then(()=>toast('Copied!'))">Copy</button></div><button class="btn ghost" id="totRestart">Start Over</button></div>`;
+      $('#totRestart').addEventListener('click', () => { st.phase = 'setup'; setup(); });
+    }
+  };
+  return view;
+}
+ROUTES['/this-or-that'] = thisOrThatView;
+
+/* ============================================================================
+   GAME 9 — LOVE LANGUAGE
+   ============================================================================ */
+function loveDecoderView() {
+  const article = `<article class="article"><h2>How to Play</h2><p>12 scenarios reveal your love languages.</p></article>`;
+  const view = pageShell('💗 Love Language Decoder', '12 scenarios. Two people. A cheat sheet.', `<div id="llRoot"></div>`, article);
+  view.mount = () => {
+    const root = $('#llRoot');
+    const st = { phase: 'p1', idx: 0, a1: [], a2: [] };
+    renderQ();
+
+    function renderQ() {
+      if (st.phase === 'p1' && st.idx >= LOVE_QUESTIONS.length) return handover();
+      if (st.phase === 'p2' && st.idx >= LOVE_QUESTIONS.length) return results();
+      const isP2 = st.phase === 'p2'; const answers = isP2 ? st.a2 : st.a1;
+      const q = LOVE_QUESTIONS[st.idx];
+      root.innerHTML = `
+        <div class="stage-head"><h2>${isP2 ? 'Player 2' : 'Player 1'}'s scenario</h2><span class="pill ${isP2 ? 'violet' : 'pink'}">${st.idx + 1} / ${LOVE_QUESTIONS.length}</span></div>
+        <div class="progress"><i style="width:${(st.idx / LOVE_QUESTIONS.length) * 100}%"></i></div>
+        <div class="qtext">${esc(q[0])}</div>
+        <div id="llOpts">${q[1].map(([text, lang], i) => `<button class="opt" data-lang="${lang}"><span class="dot">${String.fromCharCode(65 + i)}</span><span>${esc(text)}</span></button>`).join('')}</div>`;
+      $$('#llOpts .opt').forEach(b => b.addEventListener('click', () => { answers.push(b.dataset.lang); st.idx++; Sound.pop(); b.classList.add('selected'); setTimeout(renderQ, 170); }));
+    }
+    function handover() {
+      root.innerHTML = `<div class="card center"><h2>Pass to Player 2</h2><button class="btn" id="llGo">I'm Player 2 →</button></div>`;
+      $('#llGo').addEventListener('click', () => { st.phase = 'p2'; st.idx = 0; renderQ(); });
+    }
+    function tally(answers) {
+      const counts = { W: 0, Q: 0, P: 0, S: 0, G: 0 };
+      answers.forEach(a => { if (counts[a] !== undefined) counts[a]++; });
+      const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+      return { primary: sorted[0][0], secondary: sorted[1][0] };
+    }
+    function langCard(code, title) {
+      const L = LOVE_LANGS[code];
+      return `<div class="card" style="border-color:${L.color}44;background:linear-gradient(160deg,${L.color}18,rgba(26,20,50,.9))">
+        <div class="tiny" style="letter-spacing:.12em;text-transform:uppercase;color:${L.color};font-weight:800">${title}</div>
+        <div class="font-head" style="font-size:1rem;font-weight:800">${L.emoji} ${L.name}</div>
+        <p class="small" style="margin:8px 0 0;color:#C5BDDF">${L.desc}</p>
+      </div>`;
+    }
+    function results() {
+      const t1 = tally(st.a1), t2 = tally(st.a2);
+      root.innerHTML = `
+        <div class="card center" style="margin-bottom:18px"><h2>Your Results</h2></div>
+        <div style="display:grid;gap:12px;margin-bottom:18px">
+          ${langCard(t1.primary, 'Player 1 · Primary')} ${langCard(t1.secondary, 'Player 1 · Secondary')}
+          ${langCard(t2.primary, 'Player 2 · Primary')} ${langCard(t2.secondary, 'Player 2 · Secondary')}
+        </div>
+        <button class="btn ghost" id="llAgain">Play Again</button>`;
+      Sound.fanfare(); $('#llAgain').addEventListener('click', () => { st.phase = 'p1'; st.idx = 0; st.a1 = []; st.a2 = []; renderQ(); });
+    }
+  };
+  return view;
+}
+ROUTES['/love-decoder'] = loveDecoderView;
+
+/* ============================================================================
+   GAME 10 — NEVER HAVE I EVER
+   ============================================================================ */
+function neverHaveIEverView() {
+  const article = `<article class="article"><h2>How to Play</h2><p>Take turns reading the prompt. If you have done it, tap your heart to lose it. Last one with hearts wins.</p></article>`;
+  const view = pageShell('🙊 Never Have I Ever', 'Classic couples edition. 10 hearts each.', `<div id="nhieRoot"></div>`, article);
+  view.mount = () => {
+    const root = $('#nhieRoot');
+    const st = { hearts: { p1: 5, p2: 5 }, turn: 'p1', deck: shuffle(NHIE_PROMPTS), idx: 0, running: false };
+    
+    intro();
+    function intro() {
+      root.innerHTML = `<div class="card center"><h2>Never Have I Ever</h2><p class="muted small">Lose a heart if you've done it.</p><button class="btn" id="nhieStart">Start →</button></div>`;
+      $('#nhieStart').addEventListener('click', () => { st.running = true; renderGame(); });
+    }
+    
+    function renderGame() {
+      if (st.hearts.p1 <= 0 || st.hearts.p2 <= 0) return gameOver();
+      if (st.idx >= st.deck.length) st.deck = shuffle(NHIE_PROMPTS), st.idx = 0;
+      
+      const prompt = st.deck[st.idx];
+      const isP1 = st.turn === 'p1';
+      
+      root.innerHTML = `
+        <div class="stage-head"><h2>${isP1 ? 'Player 1' : 'Player 2'}'s Turn</h2><span class="pill ${isP1 ? 'pink' : 'violet'}">${st.idx + 1}</span></div>
+        <div class="qtext" style="text-align:center;margin:20px 0">${esc(prompt)}</div>
+        <div class="card" style="margin-bottom:16px">
+          <div style="display:flex;justify-content:space-around;text-align:center;font-size:1.5rem">
+            <div>P1<br><span style="color:var(--pink)">${'❤️'.repeat(st.hearts.p1)}</span></div>
+            <div>P2<br><span style="color:var(--violet)">${'❤️'.repeat(st.hearts.p2)}</span></div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="nhieYes" style="flex:1">I Have 🙋‍♂️</button>
+          <button class="btn ghost" id="nhieNo" style="flex:1">I Haven't 🙅‍♂️</button>
+        </div>
+      `;
+      
+      $('#nhieYes').addEventListener('click', () => {
+        st.hearts[st.turn]--;
+        Sound.buzz(); haptic(20);
+        nextTurn();
+      });
+      $('#nhieNo').addEventListener('click', () => {
+        Sound.pop(); haptic(10);
+        nextTurn();
+      });
+    }
+    
+    function nextTurn() {
+      st.turn = st.turn === 'p1' ? 'p2' : 'p1';
+      st.idx++;
+      renderGame();
+    }
+    
+    function gameOver() {
+      const winner = st.hearts.p1 > 0 ? 'Player 1' : 'Player 2';
+      root.innerHTML = `<div class="card center"><h2>${winner} Wins!</h2><p class="muted small">The other player ran out of hearts.</p><button class="btn ghost" id="nhieAgain">Play Again</button></div>`;
+      Sound.fanfare();
+      $('#nhieAgain').addEventListener('click', () => { st.hearts = { p1: 5, p2: 5 }; st.idx = 0; st.deck = shuffle(NHIE_PROMPTS); intro(); });
+    }
+  };
+  return view;
+}
+ROUTES['/never-have-i-ever'] = neverHaveIEverView;
+
+/* ============================================================================
+   GAME 11 — WOULD YOU RATHER
+   ============================================================================ */
+function wouldYouRatherView() {
+  const article = `<article class="article"><h2>How to Play</h2><p>Impossible choices. Talk it out, then pick.</p></article>`;
+  const view = pageShell('🤔 Would You Rather', 'Impossible dilemmas and spicy choices.', `<div id="wyrRoot"></div>`, article);
+  view.mount = () => {
+    const root = $('#wyrRoot');
+    const st = { deck: shuffle(WYR_PROMPTS), idx: 0 };
+    
+    renderQ();
+    function renderQ() {
+      if (st.idx >= st.deck.length) st.deck = shuffle(WYR_PROMPTS), st.idx = 0;
+      const pair = st.deck[st.idx];
+      
+      root.innerHTML = `
+        <div class="stage-head"><h2>Would You Rather...</h2><span class="pill violet">${st.idx + 1}</span></div>
+        <div style="display:grid;gap:16px;margin-top:24px">
+          <button class="opt" data-v="0" style="padding:24px;font-size:1.1rem;font-weight:700;justify-content:center;text-align:center">${esc(pair[0])}</button>
+          <div class="center pill pink">OR</div>
+          <button class="opt" data-v="1" style="padding:24px;font-size:1.1rem;font-weight:700;justify-content:center;text-align:center">${esc(pair[1])}</button>
+        </div>
+      `;
+      
+      $$('.opt').forEach(b => b.addEventListener('click', () => {
+        Sound.pop(); haptic(15);
+        b.classList.add('selected');
+        setTimeout(() => { st.idx++; renderQ(); }, 250);
+      }));
+    }
+  };
+  return view;
+}
+ROUTES['/would-you-rather'] = wouldYouRatherView;
+
+/* ============================================================================
+   GAME 12 — EMOJI MEMORY MATCH
+   ============================================================================ */
+function memoryMatchView() {
+  const article = `<article class="article"><h2>How to Play</h2><p>Flip cards to find matching pairs. Take turns!</p></article>`;
+  const view = pageShell('🃏 Emoji Memory Match', 'Test your focus and memory.', `<div id="memRoot"></div>`, article);
+  view.mount = () => {
+    const root = $('#memRoot');
+    const emojis = ['💖','🔥','🌹','🍕','🎬','✈️','🐶','🐱'];
+    let deck = [], flipped = [], matched = 0, moves = 0, lock = false;
+    
+    init();
+    function init() {
+      deck = shuffle([...emojis, ...emojis]);
+      flipped = []; matched = 0; moves = 0; lock = false;
+      render();
+    }
+    
+    function render() {
+      root.innerHTML = `
+        <div class="stage-head"><h2>Find the Pairs</h2><span class="pill violet">Moves: ${moves}</span></div>
+        <div class="mem-grid">
+          ${deck.map((e, i) => `
+            <div class="mem-card ${flipped.includes(i) || deck[i] === 'X' ? 'flipped' : ''} ${deck[i] === 'X' ? 'matched' : ''}" data-i="${i}">
+              <span>${deck[i] === 'X' ? '✅' : (flipped.includes(i) ? e : '?')}</span>
+            </div>
+          `).join('')}
+        </div>
+        ${matched === emojis.length ? `<button class="btn" id="memAgain" style="margin-top:16px">Play Again</button>` : ''}
+      `;
+      
+      $$('.mem-card').forEach(card => card.addEventListener('click', () => {
+        const i = Number(card.dataset.i);
+        if (lock || flipped.includes(i) || deck[i] === 'X') return;
+        
+        Sound.click(); haptic(10);
+        flipped.push(i);
+        render();
+        
+        if (flipped.length === 2) {
+          moves++;
+          lock = true;
+          if (deck[flipped[0]] === deck[flipped[1]]) {
+            deck[flipped[0]] = 'X'; deck[flipped[1]] = 'X';
+            matched++;
+            flipped = []; lock = false;
+            Sound.chime(); haptic(20);
+            setTimeout(render, 400);
+          } else {
+            setTimeout(() => { flipped = []; lock = false; render(); }, 800);
+          }
+        }
+      }));
+      
+      if (matched === emojis.length) {
+        $('#memAgain').addEventListener('click', init);
+        if (moves > 0) Sound.win();
+      }
+    }
+  };
+  return view;
+}
+ROUTES['/memory-match'] = memoryMatchView;
+
+/* ============================================================================
+   BOOT
+   ============================================================================ */
+function openDrawer() { $('#drawer').classList.add('open'); $('#drawerMask').classList.add('open'); }
+function closeDrawer() { $('#drawer').classList.remove('open'); $('#drawerMask').classList.remove('open'); }
+
+function boot() {
+  const yearEl = $('#year'); if (yearEl) yearEl.textContent = new Date().getFullYear();
+
+  const soundBtn = $('#soundBtn');
+  function syncSoundBtn() {
+    const muted = Sound.isMuted();
+    soundBtn.textContent = muted ? '🔇' : '🔊';
+    soundBtn.classList.toggle('off', muted);
+  }
+  syncSoundBtn();
+  soundBtn.addEventListener('click', () => { Sound.unlock(); Sound.toggle(); syncSoundBtn(); haptic(10); });
+
+  $('#menuBtn').addEventListener('click', () => { openDrawer(); Sound.click(); });
+  $('#closeDrawer').addEventListener('click', closeDrawer);
+  $('#drawerMask').addEventListener('click', closeDrawer);
+
+  document.addEventListener('click', e => {
+    const a = e.target.closest('[data-nav]');
+    if (!a) return;
+    Sound.unlock();
+    closeDrawer();
+  });
+
+  const unlockOnce = () => {
+    Sound.unlock();
+    window.removeEventListener('pointerdown', unlockOnce);
+    window.removeEventListener('keydown', unlockOnce);
+  };
+  window.addEventListener('pointerdown', unlockOnce, { once: true });
+  window.addEventListener('keydown', unlockOnce, { once: true });
+
+  window.addEventListener('hashchange', render);
+  if (!location.hash) location.hash = '#/';
+  render();
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', boot);
+} else {
+  boot();
+}
+</script>
+</body>
+</html>
